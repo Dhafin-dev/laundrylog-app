@@ -1,101 +1,132 @@
-# Product Requirements Document (PRD): LaundryLog
+# Product Requirements Document (PRD): LaundryLog (Locked v2.0)
+
+> **Status Dokumen:** Terkunci (*Locked Baseline* untuk Desain UI/UX & Eksekusi Fase 1–4)
 
 ## 1. Ringkasan Produk & Tujuan
-* **Nama Produk:** LaundryLog (Web App / PWA)
+* **Nama Produk:** LaundryLog (Web App / PWA — *QR-First Laundry Operations & Tracking*)
 * **Model Eksekusi:** Asset-Light Pilot (bermitra dengan 1–2 laundry eksisting terlebih dahulu) dengan arsitektur *multi-tenant ready*.
-* **Latar Belakang Masalah:** Pelanggan laundry (mahasiswa, anak kos, pekerja, dan keluarga sibuk) sering merasa khawatir soal kepastian waktu selesai cucian sehingga terus bertanya ke kasir melalui WhatsApp. Di sisi lain, staf laundry kewalahan membalas pesan manual dan enggan memakai sistem kasir yang rumit di sela pekerjaan fisik.
-* **Solusi:** Aplikasi web berbasis QR Code yang memungkinkan staf mencatat pesanan cepat dan memperbarui status cucian hanya dalam **1 klik** (`Diproses` → `Selesai`), sementara pelanggan dapat memantau status cucian, rincian tagihan, dan pembayaran QRIS secara *real-time* tanpa perlu mengunduh aplikasi atau membuat akun (*zero-login*).
-* **Tujuan Bisnis:** Meningkatkan efisiensi operasional staf, menekan beban tanya-jawab kasir di WhatsApp, memvalidasi model bisnis secara *asset-light*, dan membuka peluang skalabilitas SaaS (*multi-tenant*).
+* **Latar Belakang Masalah:** Pelanggan laundry (mahasiswa, anak kos, pekerja, dan keluarga sibuk) sering cemas soal kepastian waktu selesai cucian sehingga terus bertanya ke kasir melalui WhatsApp. Di sisi lain, staf laundry kewalahan membalas pesan manual dan enggan memakai sistem kasir yang rumit atau mengharuskan banyak ketikan.
+* **Solusi Utama:** Aplikasi web berbasis **QR-First** di mana setiap jenis layanan menghasilkan **1 Struk/Label QR Keranjang mandiri** dengan waktu tunggu (ETA) yang 100% akurat, namun tetap **ditotal dan dibayar sekaligus dalam 1 transaksi pembayaran**. Staf cukup memindai QR atau menekan **1 tombol** (`Diproses` → `Selesai` + catatan rak opsional), dan pelanggan cukup memindai QR untuk memantau cucian secara *real-time* tanpa membuat akun (*zero-login*).
+* **Tujuan Bisnis:** Memangkas waktu antrean kasir (<15 detik), menjaga akurasi ETA per jenis cucian, menekan beban tanya-jawab WhatsApp minimal 40%, dan membuka peluang skalabilitas SaaS (*multi-tenant*).
 
 ---
 
-## 2. Target Pengguna (User Personas)
-1. **Pelanggan (Mahasiswa, Anak Kos, Pekerja, Keluarga Sibuk):** Membutuhkan kepastian estimasi waktu selesai (ETA), kejelasan apakah cucian masih diproses atau sudah selesai, kemudahan pesan antar-jemput, pembayaran praktis via QRIS, serta akses instan tanpa login.
-2. **Staf / Kasir Laundry:** Bekerja di lingkungan sibuk; membutuhkan antarmuka input yang sangat cepat (<20 detik) dan pembaruan status sesederhana mungkin hanya 1 klik (<5 detik) tanpa tahapan berbelit.
-3. **Pemilik Laundry / Admin Mitra:** Membutuhkan pencatatan pesanan dan pembayaran yang rapi, pantauan KPI performa layanan secara akurat, pengelolaan harga toko, serta materi promosi siap cetak untuk menarik pelanggan kos.
+## 2. Prinsip Desain & Operasional Kunci (Locked Rules)
+1. **1 Layanan = 1 Struk QR Mandiri, Dibayar dalam 1 Total Transaksi (`Invoice`):**
+   * Satu struk keranjang (`Order`) hanya memuat **satu jenis layanan** agar tidak bertumpuk dan agar **ETA akurat sesuai durasi layanan masing-masing** (tidak saling menyandera antara layanan cepat seperti *Express* dan layanan lama seperti *Cuci Sepatu*).
+   * Jika pelanggan membawa lebih dari satu layanan sekaligus dalam satu kedatangan, sistem mengelompokkannya dalam **1 Transaksi Pembayaran (`Invoice`)** sehingga harga langsung ditotal (*Grand Total*) dan dibayar **1 kali** (Tunai / 1x QRIS), sembari menerbitkan QR Code terpisah untuk masing-masing keranjang layanan.
+2. **Hanya 2 Status Pesanan (Eksekusi 1-Klik):**
+   * Status hanya terdiri dari **`Diproses`** dan **`Selesai`** (tanpa skenario lompat status bertingkat).
+3. **Catatan Singkat Hanya Saat `Selesai` (*Post-Wash / Rack Note*):**
+   * Tidak ada input catatan proses cuci di awal transaksi agar antrean kasir super cepat.
+   * Kolom catatan singkat (`completion_note`, misal *"Rak B-2 (2 bungkus)"* atau kondisi akhir cucian) **hanya muncul secara opsional setelah staf mengeklik `Selesai`**.
+4. **Full QR-First (Tanpa Ketik Kode untuk Pelanggan & Staf):**
+   * Setiap kode acak unik (`order_code`, misal `LL-8F4K2A`) dikodekan menjadi QR Code berisi URL langsung menuju `/track/[order_code]`.
+   * Pelanggan cukup memindai QR struk (via kamera HP bawaan atau tombol **Scan QR** di Homepage) untuk melihat status & pembayaran.
+   * Staf cukup memindai QR label keranjang yang sama (via `/admin/scan` atau kamera HP staf yang sudah login Admin) untuk langsung menekan tombol **`Selesai`** tanpa mengetik kode.
+5. **Homepage Publik Bebas Login:**
+   * Homepage (`/`) tidak mewajibkan login bagi pengunjung umum. Modal Login hanya muncul ketika tombol **`Login Admin`** diklik oleh staf/pemilik toko.
 
 ---
 
-## 3. Roadmap & Ruang Lingkup Fitur
+## 3. Target Pengguna (User Personas)
+1. **Pelanggan (Mahasiswa, Anak Kos, Pekerja, Keluarga Sibuk):** Menginginkan kepastian ETA per cucian, kemudahan scan QR tanpa ketik kode dan tanpa login, pembayaran 1x sekaligus via QRIS, serta kemudahan pesan antar-jemput.
+2. **Staf / Kasir Laundry:** Bekerja di lingkungan fisik yang sibuk; membutuhkan input transaksi kilat (<15–20 detik), pelunasan 1x untuk multi-keranjang, dan penyelesaian cucian 1 klik / 1x scan QR (<5 detik) beserta pencatatan lokasi rak simpan.
+3. **Pemilik Laundry / Admin Mitra:** Membutuhkan pencatatan omzet & pembayaran rapi, pantauan KPI *Tracking Engagement* yang akurat, pengaturan harga layanan mandiri, serta brosur QR siap cetak.
+
+---
+
+## 4. Roadmap & Ruang Lingkup Fitur
 
 | Kode | Nama Fitur | Prioritas | Fase | Keterangan Singkat |
 | :--- | :--- | :--- | :--- | :--- |
-| **F-01** | Homepage Publik & Login Admin Opsional | P0 (Wajib) | Fase 1 | Homepage bebas diakses publik (cek kode order & akses antar-jemput) tanpa paksaan login; form login hanya muncul saat tombol **Login Admin** diklik. |
-| **F-02** | POS Kasir & Katalog Layanan | P0 (Wajib) | Fase 1 | Input pesanan kiloan (desimal), satuan, express, setrika saja, cuci sepatu, dan antar-jemput dengan *auto-lookup* pelanggan & hitung ETA otomatis. |
-| **F-03** | Nota Digital, Label Cetak & QR Code Unik | P0 (Wajib) | Fase 1 | Pembuatan kode order unik acak (`LL-XXXXXX`) beserta QR Code yang siap dikirim ke WA atau dicetak (`@media print`) untuk ditempel di keranjang. |
-| **F-04** | Halaman Tracking Publik (Zero-Login) | P0 (Wajib) | Fase 1 | Tampilan progres 2 tahap (`Diproses` / `Selesai`), rincian biaya *snapshot*, ETA, dan pencatatan *view* akurat anti-bot melalui `/track/[kode_order]`. |
-| **F-05** | Notifikasi WhatsApp (`wa.me`) | P0 (Wajib) | Fase 1 | Generator tautan `wa.me` terformat `628xx` berisi ringkasan nota dan tautan tracking; arsitektur siap sambung ke WhatsApp Gateway/webhook. |
-| **F-06** | Isolasi Multi-Tenant (Skema & URL) | P1 (Tinggi) | Fase 1 & 4 | Setiap data terikat pada `tenant_id` dan halaman publik mendukung parameter/slug toko agar siap dipakai banyak mitra laundry tanpa merusak QR cetak. |
-| **F-07** | Update Status 1-Klik & Scan QR Keranjang | P1 (Tinggi) | Fase 1 & 2 | Penyelesaian pesanan 1 klik (`Diproses` → `Selesai`) di dashboard kasir dan melalui mode pemindai kamera ponsel staf (`/admin/scan`). |
-| **F-08** | Formulir Antar-Jemput Pelanggan | P1 (Tinggi) | Fase 3 | Formulir publik cepat (<30 detik) mendukung slug tenant bagi anak kos/pekerja untuk menjadwalkan penjemputan cucian dan memilih layanan. |
-| **F-09** | Pembayaran QRIS Statis & Konfirmasi WA | P2 (Sedang) | Fase 3 | Tampilan gambar QRIS toko di halaman tracking saat `unpaid` lengkap dengan tombol konfirmasi bayar via WA ke kasir & tombol Tandai Lunas di `/admin`. |
-| **F-10** | Generator Brosur & Stiker QR Siap Cetak | P2 (Sedang) | Fase 3 | Halaman cetak layout A5/stiker meja kasir berisi QR Code dinamis menuju halaman pemesanan antar-jemput milik tenant terkait. |
+| **F-01** | Homepage QR-First & Login Admin Opsional | P0 (Wajib) | Fase 1 | Homepage publik berisi pemindai kamera **Scan QR Nota** (dengan fallback input kode) & tombol **Login Admin** berbasis modal. |
+| **F-02** | POS Kasir: 1 Total Bayar, Pisah Struk per Layanan | P0 (Wajib) | Fase 1 | Kasir memilih 1 atau beberapa layanan dalam 1 checkout; sistem menjumlah *Grand Total* untuk 1x bayar dan memecah struk/QR mandiri per layanan dengan ETA akurat masing-masing. |
+| **F-03** | Nota Digital, Label QR Keranjang & Cetak Struk | P0 (Wajib) | Fase 1 | Pembuatan QR Code URL unik (`/track/[order_code]`) per layanan yang siap dikirim ke WA atau dicetak (`@media print`) untuk label keranjang. |
+| **F-04** | Penyelesaian 1-Klik + Catatan Selesai Opsional | P0 (Wajib) | Fase 1 | Tombol 1-klik `Diproses` → `Selesai` disertai *input/chip* opsional lokasi rak atau keterangan hasil akhir (`completion_note`). |
+| **F-05** | Halaman Tracking Publik & Smart Admin Bar | P0 (Wajib) | Fase 1 | Tampilan progres 2 tahap (`Diproses` / `Selesai`), ETA akurat, catatan selesai, navigasi antar-struk dalam 1 invoice, serta *Smart Admin Bar* jika dibuka oleh HP staf yang login. |
+| **F-06** | Notifikasi WhatsApp (`wa.me`) | P0 (Wajib) | Fase 1 | Generator tautan `wa.me` terformat `628xx` berisi ringkasan invoice/struk, catatan selesai/rak, dan link tracking di `lib/notifications.ts`. |
+| **F-07** | Isolasi Multi-Tenant (Skema & URL) | P1 (Tinggi) | Fase 1 & 4 | Isolasi penuh berbasis `tenant_id` dan dukungan slug toko pada URL publik agar QR cetak tetap valid lintas mitra. |
+| **F-08** | Mode Scanner Kamera Staf (`/admin/scan`) | P1 (Tinggi) | Fase 2 | Halaman kamera khusus staf untuk scan QR keranjang beruntun, menampilkan detail struk, tombol besar `Selesai` + catatan rak opsional, & pelunasan. |
+| **F-09** | Formulir Antar-Jemput Multi-Tenant (`/pickup`) | P1 (Tinggi) | Fase 3 | Formulir publik cepat (<30 detik) mendukung `?t=[tenant_slug]` dengan konversi 1-klik menjadi transaksi aktif di `/admin`. |
+| **F-10** | Pembayaran QRIS Statis (1x Total Invoice) | P2 (Sedang) | Fase 3 | Tampilan QRIS toko dengan nominal *Grand Total Invoice* di halaman tracking saat `unpaid` + tombol konfirmasi bayar via WA ke kasir. |
+| **F-11** | Generator Brosur & Stiker QR Siap Cetak | P2 (Sedang) | Fase 3 | Halaman cetak layout A5 & stiker meja kasir berisi QR Code dinamis menuju `/pickup?t=[tenant_slug]`. |
+| **F-12** | Dashboard Analitik KPI & Pengaturan Tenant | P2 (Sedang) | Fase 4 | Laporan *Tracking Engagement* (anti-bot), omzet layanan margin tinggi, *Repeat Order*, serta manajemen profil, QRIS, & harga layanan toko. |
 
 ---
 
-## 4. Spesifikasi Fungsional & Kriteria Penerimaan (Acceptance Criteria)
+## 5. Spesifikasi Fungsional & Kriteria Penerimaan (Acceptance Criteria)
 
-### A. Homepage Publik (`/`) & Autentikasi Admin Opsional
-1. Setiap pengunjung dapat langsung membuka homepage (`/`) tanpa harus melewati layar login. Homepage menyediakan kolom pencarian cepat kode nota (`LL-XXXXXX`) menuju halaman tracking serta pintasan ke layanan antar-jemput.
-2. Pada header homepage tersedia tombol **"Login Admin"**. Modal atau formulir login hanya muncul ketika admin/staf mengeklik tombol tersebut.
-3. Rute `/admin/*` dilindungi sesi autentikasi staf per `tenant_id` (dilengkapi opsi kredensial demo siap pakai pada lingkungan MVP untuk memudahkan pengujian).
+### A. Homepage Publik (`/`) & Login Admin Opsional
+1. Pengunjung umum langsung dapat mengakses `/` tanpa paksaan login.
+2. Komponen utama menampilkan tombol besar **`📷 Scan QR Nota Saya`** (membuka kamera perangkat untuk memindai QR struk dan otomatis mengarahkan ke `/track/[order_code]`), disertai opsi sekunder lipat/kecil untuk mengetik kode nota manual bila kertas QR rusak.
+3. Tombol **`Login Admin`** di header hanya memunculkan **Modal Login** saat diklik oleh staf/pemilik untuk masuk ke `/admin` (dilengkapi *1-Click Demo Login* pada mode MVP).
 
-### B. Modul Kasir & Pembaruan Status (`/admin`)
-1. Staf dapat membuat pesanan baru dalam <20 detik dengan mengisi nomor WhatsApp (otomatis dinormalisasi dari `08xx` ke `628xx` dan melakukan *auto-complete* nama pelanggan lama jika sudah terdaftar di `customers`), jenis layanan (mendukung multi-item), berat desimal (`kg`, misal `2.5`) atau jumlah (`pcs`/`trip`), catatan khusus (`notes`), dan opsi antar-jemput.
-2. Sistem otomatis menghitung total biaya dan menentukan **Estimasi Waktu Selesai (ETA)** berdasarkan **durasi layanan terlama (`MAX(estimated_hours)`)** dari seluruh item dalam satu transaksi (misal Reguler 48 jam + Sepatu 72 jam → ETA +72 jam), disertai opsi ubah ETA manual oleh kasir bila diperlukan.
-3. Status pesanan hanya terdiri dari **dua status** demi kemudahan operator:
-   * **`Diproses`**: Status awal otomatis saat pesanan dibuat.
-   * **`Selesai`**: Diubah dari `Diproses` hanya dengan **1 klik tombol** di daftar pesanan atau melalui **Scan QR Keranjang** (tanpa skenario lompat status bertingkat).
-4. Setiap pembuatan pesanan dan perubahan status menjadi `Selesai` otomatis tercatat beserta waktu pembaruannya (*timestamp*) dan identitas pengubah di tabel `status_logs`.
-5. Tersedia Modal Nota Digital berisi QR Code unik menuju `/track/[order_code]` yang bisa langsung dikirim via WA atau dicetak sebagai struk/label keranjang (`@media print`).
+### B. Modul Kasir & Checkout (`/admin`)
+1. Staf mengisi Nomor WhatsApp pelanggan (`08xx` otomatis dinormalisasi ke `628xx` dan melakukan *auto-lookup* nama pelanggan lama dari tabel `customers`) dan Nama Pelanggan.
+2. Staf memilih layanan beserta berat desimal (`kg`, misal `2.5`) atau jumlah (`pcs`).
+   * **Tanpa catatan awal:** Tidak ada kolom catatan cuci saat input pesanan masuk.
+   * **Jika pelanggan membawa >1 layanan sekaligus:** Staf dapat menambahkan layanan kedua/ketiga ke dalam daftar **Transaksi Pembayaran (`Invoice`)** yang sama (serta opsi biaya ongkir antar-jemput jika ada).
+   * Sistem langsung menghitung **Grand Total gabungan** untuk dibayar **1 kali** (`Belum Lunas` atau `Lunas` via `Tunai`/`QRIS`/`Transfer`).
+3. Saat tombol simpan ditekan, sistem membuat **1 `Invoice`** pembayaran dan menerbitkan **Struk Keranjang (`Order`) terpisah untuk setiap layanan**, masing-masing memiliki:
+   * `order_code` & QR Code unik sendiri (`/track/[order_code]`).
+   * **ETA akurat masing-masing** (`waktu_masuk + estimated_hours` layanan terkait, tanpa mengambil durasi terlama lintas struk).
+   * Status awal `Diproses`.
+4. **Penyelesaian 1-Klik & Catatan Selesai Opsional:**
+   * Saat cucian sebuah keranjang beres, staf mengeklik tombol **`✓ Tandai Selesai`** pada kartu struk tersebut.
+   * Status berubah menjadi `Selesai` (tercatat di `status_logs`) dan staf diberi *popover/inline input* **opsional** untuk mengisi **Catatan Selesai (`completion_note`)** — contoh: *chip* cepat `[Rak A]` `[Rak B]` `[Rak Sepatu]` atau teks singkat *"2 bungkus, noda saku samar"* — yang dapat langsung disimpan atau dilewati dalam 1 ketukan.
+5. **Pelunasan 1-Klik:** Menekan **`Tandai Lunas`** pada transaksi otomatis melunasi seluruh struk keranjang yang bernaung di bawah `Invoice` yang sama.
 
-### C. Modul Tracking Pelanggan (`/track/[kode_order]`)
-1. Dapat diakses langsung melalui peramban ponsel tanpa login atau pendaftaran akun (*zero-login*).
-2. Menampilkan indikator progres 2 tahap yang tegas (`Diproses` → `Selesai`), estimasi tanggal dan jam selesai (ETA), rincian item berdasarkan *snapshot* harga saat transaksi, catatan pesanan, total harga, serta status pembayaran (`Belum Lunas` / `Lunas`).
-3. Jika `payment_status` masih `unpaid`, halaman menampilkan bagian **Pembayaran QRIS Statis** milik toko beserta tombol **"Saya Sudah Bayar (Konfirmasi WA)"** yang membuka chat WhatsApp ke kasir dengan format konfirmasi kode order otomatis.
-4. Menyediakan tombol bantuan (*Customer Support*) yang langsung mengarah ke WhatsApp admin toko.
-5. **Akurasi Pencatatan `tracking_views`:** Kunjungan halaman dicatat melalui *client-side trigger* (`POST /api/track/[kode_order]/view`) yang mengabaikan *bot/crawler* (termasuk bot *link preview* WhatsApp), mengabaikan sesi admin/staf toko yang sedang login, dan melakukan deduplikasi per sesi perangkat agar metrik KPI tidak mengalami inflasi palsu.
+### C. Modul Tracking QR & Smart Admin Action (`/track/[kode_order]`)
+1. Diakses langsung tanpa login ketika QR Code dipindai atau link WA diklik.
+2. Menampilkan status 2 tahap yang tegas (`Diproses` → `Selesai`), **ETA spesifik struk tersebut**, rincian layanan (*snapshot* nama, harga satuan, berat/jumlah, subtotal), serta **Catatan Selesai / Lokasi Rak (`completion_note`)** apabila status sudah `Selesai`.
+3. **Keterhubungan Satu Transaksi (`Invoice`):** Jika dalam 1 transaksi pembayaran pelanggan memiliki lebih dari 1 struk keranjang (misal Struk 1: *Express* [Selesai], Struk 2: *Cuci Sepatu* [Diproses]), halaman menampilkan tautan tab ringkas untuk berpindah melihat struk pasangannya serta menampilkan **Grand Total gabungan** dan status pembayaran (`Lunas` / `Belum Lunas`).
+4. **Smart Admin Action Bar (Zero-Typing bagi Staf):** Jika halaman `/track/[kode_order]` dibuka dari perangkat staf yang memiliki sesi login `/admin` aktif (hasil scan QR keranjang pakai kamera HP), bagian atas layar otomatis memunculkan panel aksi cepat staf (**`✓ Tandai Selesai (+ Catatan Rak)`**, **`Tandai Lunas`**, **`Kirim WA`**) tanpa menghitung kunjungan tersebut ke metrik pelanggan.
+5. **Akurasi Metrik `tracking_views`:** Kunjungan dicatat via *client-side trigger* (`POST /api/track/[kode_order]/view`) yang mengabaikan *bot/crawler* (seperti *link preview* WhatsApp), mengabaikan sesi admin aktif, dan melakukan deduplikasi per sesi perangkat.
 
 ### D. Modul Notifikasi WhatsApp (`lib/notifications.ts`)
-1. Saat pesanan baru dibuat (`Diproses`) atau saat status diubah menjadi `Selesai`, sistem menyediakan tombol **"Kirim Notif WA"** yang membuka pesan siap kirim (`wa.me/628...`) berisi nama pelanggan, kode nota, status terbaru, ETA, status tagihan, dan tautan tracking.
-2. Seluruh logika penyusunan pesan dan tautan dipisahkan dalam satu *service layer* (`lib/notifications.ts`) agar mudah diganti dengan API WhatsApp Gateway otomatis pada fase lanjutan.
+1. Menyediakan tombol **"Kirim Notif WA"** saat transaksi dibuat (`Diproses` — memuat daftar link tracking struk & Grand Total) maupun saat sebuah struk selesai (`Selesai` — memuat info siap ambil beserta `completion_note` lokasi rak bila ada).
+2. Seluruh fungsi generator pesan terisolasi di `lib/notifications.ts` agar siap diintegrasikan dengan WhatsApp Gateway/Webhook.
 
-### E. Modul Antar-Jemput & Promosi Multi-Tenant (`/pickup` & `/promo-print`)
-1. URL halaman `/pickup` mendukung identitas tenant (misal `/pickup?t=[tenant_slug]` dengan *fallback* otomatis ke tenant utama saat masa pilot), sehingga QR Code yang tercetak di brosur fisik tetap valid saat jumlah mitra toko bertambah.
-2. Pelanggan dapat mengisi formulir penjemputan (nama, nomor WA, alamat kos/rumah, slot waktu jemput, catatan, dan pilihan layanan dengan badge rekomendasi pada paket bermargin tinggi: *Express*, *Cuci Sepatu*, *Setrika Saja*) dalam waktu kurang dari 30 detik.
-3. Permintaan antar-jemput langsung masuk ke tab "Antrean Jemput" di dashboard `/admin` dan dapat dikonversi staf menjadi pesanan aktif (`Diproses`) dalam **1 klik** tanpa mengetik ulang data pelanggan maupun layanan pilihan.
-4. Halaman `/promo-print` merender desain brosur A5 dan stiker meja kasir yang bersih dan siap cetak (*print to PDF* / `@media print`), memuat QR Code otomatis yang mengarah ke URL `/pickup?t=[tenant_slug]` milik tenant terkait.
+### E. Modul Antar-Jemput, QRIS & Brosur (`/pickup` & `/promo-print` — Fase 3)
+1. Formulir `/pickup?t=[tenant_slug]` (*fallback* ke tenant default) selesai diisi <30 detik, menonjolkan badge **"Rekomendasi"** pada layanan bermargin tinggi (*Express*, *Cuci Sepatu*, *Setrika Saja*), dan dapat dikonversi 1 klik di `/admin` menjadi transaksi aktif.
+2. Jika `Invoice` berstatus `unpaid`, halaman `/track/[kode_order]` menampilkan QRIS Statis toko beserta nominal **Grand Total Invoice** dan tombol **"Saya Sudah Bayar (Konfirmasi WA)"**.
+3. Halaman `/promo-print` mencetak brosur A5 dan stiker kasir (`@media print`) dengan QR Code dinamis menuju `/pickup?t=[tenant_slug]`.
 
 ---
 
-## 5. Arsitektur Teknis & Skema Database
+## 6. Arsitektur Teknis & Skema Database (Locked Schema)
 * **Stack:** Next.js (App Router) + TypeScript + Tailwind CSS + Prisma ORM.
-* **Database:** SQLite untuk pengembangan lokal & MVP, dengan tipe data yang sepenuhnya kompatibel untuk migrasi ke PostgreSQL / Supabase pada fase pilot online.
-* **Aturan Tipe Data Penting:**
-  * Seluruh nilai mata uang Rupiah (`price`, `unit_price`, `subtotal`, `total_price`) menggunakan **`Int`** untuk menghindari galat pembulatan.
-  * Kuantitas layanan (`order_items.quantity`) menggunakan **`Float`** untuk mengakomodasi timbangan kiloan desimal (misal `2.5` kg).
+* **Database:** SQLite (MVP lokal) → kompatibel penuh ke PostgreSQL / Supabase.
+* **Konvensi Tipe Data:** Seluruh nominal Rupiah menggunakan **`Int`**; kuantitas layanan menggunakan **`Float`** (mendukung berat desimal seperti `2.5` kg).
 * **Entitas Database Utama:**
-  * `tenants`: `id`, `name`, `slug` (unique), `whatsapp_number` (format `628xx`), `address`, `qris_image_url` (nullable), `created_at`
+  * `tenants`: `id`, `name`, `slug` (unique), `whatsapp_number` (`628xx`), `address`, `qris_image_url` (nullable), `created_at`
   * `users`: `id`, `tenant_id`, `name`, `email` (unique), `password_hash`, `role` (`owner`, `staff`), `created_at`
-  * `customers`: `id`, `tenant_id`, `name`, `phone` (dinormalisasi `628xx`), `address_note` (nullable), `created_at` — memiliki *composite unique index* `@@unique([tenant_id, phone])` untuk *auto-lookup* kasir dan akurasi hitung *repeat order*.
-  * `services`: `id`, `tenant_id`, `name`, `category` (`kiloan`, `satuan`, `express`, `setrika`, `sepatu`, `antar_jemput`), `unit` (`kg`, `pcs`, `trip`), `price` (`Int`), `estimated_hours` (`Int`), `is_active` (`Boolean`, default `true`)
-  * `orders`: `id`, `tenant_id`, `order_code` (unique, misal `LL-8F4K2A`), `customer_id`, `current_status` (`Diproses`, `Selesai`), `total_price` (`Int`), `payment_status` (`unpaid`, `paid`), `payment_method` (`cash`, `qris`, `transfer` — nullable), `is_pickup` (`Boolean`, default `false`), `notes` (nullable), `eta_at` (`DateTime`), `tracking_views` (`Int`, default `0`), `created_at`, `updated_at`
-  * `order_items`: `id`, `order_id`, `service_id`, `service_name` (*snapshot* nama layanan saat transaksi), `unit_price` (`Int` — *snapshot* harga satuan saat transaksi), `quantity` (`Float`), `subtotal` (`Int`)
-  * `status_logs`: `id`, `order_id`, `status` (`Diproses`, `Selesai`), `updated_by` (nullable), `created_at`
-  * `pickup_requests`: `id`, `tenant_id`, `customer_name`, `phone` (`628xx`), `address`, `service_id` (nullable, relasi ke `services`), `scheduled_slot`, `notes` (nullable), `status` (`pending`, `picked_up`, `converted`, `cancelled`), `converted_order_id` (nullable, unique relasi ke `orders`), `created_at`
+  * `customers`: `id`, `tenant_id`, `name`, `phone` (`628xx`), `address_note` (nullable), `created_at` — `@@unique([tenant_id, phone])`
+  * `services`: `id`, `tenant_id`, `name`, `category` (`kiloan`, `satuan`, `express`, `setrika`, `sepatu`), `unit` (`kg`, `pcs`), `price` (`Int`), `estimated_hours` (`Int`), `is_active` (`Boolean`, default `true`)
+  * `invoices` *(Grup Pembayaran Satu Transaksi)*: `id`, `tenant_id`, `invoice_code` (unique, misal `INV-8F4K2A`), `customer_id`, `delivery_fee` (`Int`, default `0` untuk ongkir antar-jemput), `grand_total` (`Int` — total seluruh `orders.subtotal` + `delivery_fee`), `payment_status` (`unpaid`, `paid`), `payment_method` (`cash`, `qris`, `transfer` — nullable), `is_pickup` (`Boolean`, default `false`), `created_at`, `paid_at` (nullable)
+  * `orders` *(Struk Keranjang Mandiri — 1 Layanan = 1 QR Code)*:
+    * `id`, `tenant_id`, `invoice_id` (relasi ke `invoices`), `customer_id`, `order_code` (unique, misal `LL-8F4K2A` — dikodekan ke QR `/track/[order_code]`)
+    * `service_id`, `service_name` (*snapshot*), `unit_price` (`Int` *snapshot*), `unit` (*snapshot* `kg`/`pcs`), `quantity` (`Float`), `subtotal` (`Int`)
+    * `current_status` (`Diproses`, `Selesai`)
+    * `completion_note` (`String`, nullable — **hanya diisi opsional saat/setelah status `Selesai`**)
+    * `eta_at` (`DateTime` — kalkulasi akurat dari `estimated_hours` layanan ini saja)
+    * `tracking_views` (`Int`, default `0`), `created_at`, `completed_at` (nullable), `updated_at`
+  * `status_logs`: `id`, `order_id`, `status` (`Diproses`, `Selesai`), `note` (nullable), `updated_by` (nullable), `created_at`
+  * `pickup_requests`: `id`, `tenant_id`, `customer_name`, `phone` (`628xx`), `address`, `service_id` (nullable), `scheduled_slot`, `status` (`pending`, `picked_up`, `converted`, `cancelled`), `converted_invoice_id` (nullable, unique relasi ke `invoices`), `created_at`
 
 ---
 
-## 6. Kebutuhan Non-Fungsional (NFR)
-* **Performa Input & Eksekusi:** Pencatatan pesanan baru di `/admin` dapat diselesaikan staf dalam <20 detik, dan perubahan status `Diproses` → `Selesai` selesai dalam 1 klik (<5 detik).
-* **Aksesibilitas Publik Tanpa Friksi:** Pengunjung umum tidak pernah dipaksa login di homepage (`/`), `/track/[kode_order]`, maupun `/pickup`.
-* **Responsivitas (Mobile-First):** Halaman `/`, `/track/[kode_order]`, `/pickup`, dan mode *Scan QR* staf (`/admin/scan`) wajib optimal di layar ponsel kelas menengah.
-* **Keamanan Dasar:** Rute `/admin/*` dilindungi autentikasi sesi staf per `tenant_id`, sedangkan halaman `/track/[kode_order]` menggunakan kode acak alfanumerik yang tidak berurutan (misalnya `LL-8F4K2A`).
+## 7. Kebutuhan Non-Fungsional (NFR)
+* **Kecepatan Meja Kasir:** Input pesanan 1 layanan tuntas <15 detik (tanpa kolom catatan awal); penyelesaian pesanan `Diproses` → `Selesai` tuntas <5 detik via 1 klik atau scan QR.
+* **Pengalaman QR-First:** Seluruh QR Code menggunakan koreksi error tinggi (*Error Correction Level M/Q*) dan kontras tajam agar terbaca kamera ponsel kelas menengah dalam <1 detik, baik di layar maupun kertas struk thermal 58mm.
+* **Aksesibilitas Tanpa Friksi:** Pengunjung umum tidak pernah diwajibkan login pada `/`, `/track/[kode_order]`, maupun `/pickup`.
+* **Keamanan Dasar:** Rute `/admin/*` dan aksi mutasi staf dilindungi sesi autentikasi per `tenant_id`; nomor telepon pelanggan pada halaman publik `/track/[kode_order]` disamarkan sebagian (misal `62812****890`).
 
 ---
 
-## 7. Metrik Keberhasilan (KPI Pilot 30 Hari)
-1. **Tracking Engagement (Terverifikasi Non-Bot):** Minimal 50% dari total pesanan memiliki `tracking_views >= 1` dari kunjungan nyata pelanggan.
-2. **Efisiensi Operasional:** Rata-rata waktu staf memperbarui status ke `Selesai` di bawah 5 detik per pesanan, dan penurunan pesan WhatsApp tanya status sebesar minimal 40%.
-3. **Adopsi Layanan Margin Tinggi:** Layanan *express*, cuci sepatu, dan setrika saja mencapai minimal 25% dari total nilai transaksi bulanan mitra.
-4. **Retensi (Repeat Order):** Minimal 30% pelanggan unik (`customers` per `tenant_id` + `phone`) melakukan pemesanan ulang dalam periode 30 hari.
+## 8. Metrik Keberhasilan (KPI Pilot 30 Hari)
+1. **Tracking Engagement (Non-Bot):** Minimal 50% dari total struk pesanan memiliki `tracking_views >= 1` dari kunjungan nyata pelanggan.
+2. **Efisiensi Operasional & Ketepatan ETA:** Rata-rata waktu staf menandai `Selesai` via klik/scan QR di bawah 5 detik, dengan penurunan pesan WhatsApp tanya status minimal 40%.
+3. **Adopsi Layanan Margin Tinggi:** Layanan *Express*, *Cuci Sepatu*, dan *Setrika Saja* menyumbang minimal 25% dari total nilai omzet (`grand_total`) bulanan mitra.
+4. **Retensi (Repeat Order):** Minimal 30% pelanggan unik (`customers` per `tenant_id` + `phone`) bertransaksi kembali dalam periode 30 hari.

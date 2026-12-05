@@ -1,60 +1,63 @@
-# Panduan Prompt Eksekusi LaundryLog di Antigravity
+# Panduan Prompt Eksekusi LaundryLog di Antigravity (Locked v2.0)
 
-Pastikan file `PRD.md` berada di folder root proyek Anda, lalu jalankan prompt berikut secara bertahap agar agen Antigravity membangun aplikasi secara terstruktur, konsisten, dan minim *bug*.
+Pastikan file `PRD.md` dan `USER_STORIES.md` berada di folder root proyek Anda sebagai acuan tunggal (*Locked Baseline*), lalu jalankan prompt berikut secara bertahap.
 
 ---
 
-## Prompt Fase 1: Fondasi, Homepage Publik, Skema Multi-Tenant & MVP Inti (Jalankan Pertama)
-> Baca file `PRD.md` di root proyek sebagai acuan utama.
+## Prompt Fase 1: Fondasi, Skema Invoice + Struk QR Mandiri & MVP Inti (Jalankan Pertama)
+> Baca file `PRD.md` dan `USER_STORIES.md` di root proyek sebagai acuan utama yang telah dikunci.
 >
 > Tugas Anda sekarang adalah membangun **Fase 1 (MVP Inti)** dari aplikasi web **LaundryLog** menggunakan Next.js (App Router), TypeScript, Tailwind CSS, dan Prisma ORM dengan database SQLite lokal.
 >
-> Pastikan hal-hal berikut selesai dan berjalan mulus:
-> 1. **Skema Database & Seed (`PRD.md` Bagian 5):**
->    - Buat skema Prisma lengkap dengan dukungan `tenant_id` (*multi-tenant*), `@@unique([tenant_id, phone])` pada `customers` (nomor WA dinormalisasi ke `628xx`), kuantitas item `Float` (untuk berat desimal kg), nominal Rupiah `Int`, kolom *snapshot* (`service_name`, `unit_price`) di `order_items`, kolom `notes` di `orders`, serta `service_id` & `converted_order_id` di `pickup_requests`.
+> Pastikan aturan operasional & fitur berikut terimplementasi penuh tanpa celah:
+> 1. **Skema Database & Seed (`PRD.md` Bagian 6):**
+>    - Terapkan pemisahan **`invoices` (1 Transaksi Pembayaran / Grand Total)** dan **`orders` (1 Layanan = 1 Struk Keranjang / QR Mandiri)** beserta dukungan `tenant_id` (*multi-tenant*), `@@unique([tenant_id, phone])` pada `customers` (nomor WA dinormalisasi `628xx`), kuantitas `Float` (mendukung kg desimal), nominal Rupiah `Int`, dan *snapshot* layanan pada `orders`.
 >    - Status pesanan hanya terdiri dari 2 nilai: **`Diproses`** dan **`Selesai`**.
->    - Buat file `seed.ts` berisi 1 tenant demo ("LaundryLog Kampus", slug: `laundrylog-kampus`), akun owner & staf demo, seluruh katalog layanan (kiloan reguler, express, satuan, setrika saja, cuci sepatu, antar-jemput), serta 8 pesanan dummy dengan variasi status (`Diproses` & `Selesai`) dan variasi pembayaran (`unpaid` & `paid`).
-> 2. **Homepage Publik (`/`) & Login Admin Opsional:**
->    - Buat homepage publik yang modern dan tidak mewajibkan login bagi pengunjung umum (berisi input cek kode nota `LL-XXXXXX` langsung ke halaman tracking dan pintasan layanan).
->    - Sediakan tombol **"Login Admin"** di navigasi homepage; modal/form login hanya muncul ketika tombol tersebut diklik oleh admin/staf untuk masuk ke `/admin` (dilindungi *session cookie* per `tenant_id`, lengkap dengan tombol *1-Click Demo Login* untuk kemudahan pengujian).
+>    - Kolom `completion_note` pada `orders` hanya diisi secara opsional saat/setelah pesanan ditandai **`Selesai`** (tidak ada catatan proses cuci di awal).
+>    - Buat `seed.ts` berisi 1 tenant demo ("LaundryLog Kampus", slug: `laundrylog-kampus`), akun owner & staf demo, katalog layanan lengkap, serta data dummy `invoices` dan `orders` (termasuk contoh 1 invoice multi-layanan yang menghasilkan 2 struk QR berbeda ETA, variasi status `Diproses` & `Selesai` dengan contoh catatan lokasi rak, serta variasi `unpaid` & `paid`).
+> 2. **Homepage Publik QR-First (`/`) & Login Admin Opsional:**
+>    - Homepage bebas diakses tanpa login, menampilkan tombol utama besar **`📷 Scan QR Nota Saya`** (mengaktifkan kamera browser untuk membaca QR Code menuju `/track/[order_code]`) serta opsi sekunder input kode nota manual sebagai cadangan.
+>    - Tombol **`Login Admin`** di header hanya memunculkan **Modal Login** saat diklik oleh staf/owner untuk mengakses `/admin` (dilindungi *session cookie* per `tenant_id` + tombol *1-Click Demo Login*).
 > 3. **Halaman Kasir (`/admin`):**
->    - Form tambah pesanan cepat (<20 detik) dengan *auto-lookup* nama pelanggan saat mengetik nomor WA, dukungan multi-item (termasuk desimal kg), catatan pesanan (`notes`), hitung total harga otomatis, dan kalkulasi ETA otomatis menggunakan durasi terlama **`MAX(estimated_hours)`** dari item yang dipilih (dengan opsi edit ETA manual).
->    - Daftar pesanan dengan tombol update status **1-klik** (`Diproses` → `Selesai`, tanpa lompat status) yang otomatis mencatat waktu perubahan ke `status_logs`.
->    - Modal Nota Digital berisi QR Code unik menuju `/track/[order_code]` serta tombol cetak struk/label keranjang (`@media print`).
-> 4. **Halaman Tracking Publik (`/track/[kode_order]`):**
->    - Desain *mobile-first*, *zero-login*, menampilkan progres visual 2 tahap (`Diproses` → `Selesai`), ETA, rincian biaya dari *snapshot* item, catatan pesanan, status pembayaran, dan tombol bantuan WhatsApp admin.
->    - Catat `tracking_views` secara akurat melalui *client-side trigger* (`POST /api/track/[kode_order]/view`) yang mengabaikan *bot/crawler* (seperti *link preview* WhatsApp), mengabaikan sesi admin yang sedang login, dan mencegah duplikasi hitung berulang dalam 1 sesi perangkat.
+>    - Form checkout cepat (<15 detik) tanpa kolom catatan awal: input No WA (*auto-lookup* pelanggan lama) & Nama, pilih 1 layanan atau tambah layanan lain ke dalam **1 Invoice pembayaran yang sama**.
+>    - Sistem otomatis menghitung **Grand Total gabungan** untuk dibayar sekaligus (`Belum Lunas` / `Lunas`), namun saat disimpan otomatis menerbitkan **Struk & QR Code terpisah (`orders`) untuk setiap layanan** dengan **ETA akurat sesuai `estimated_hours` masing-masing layanan**.
+>    - Daftar struk pesanan dengan tombol **`✓ Tandai Selesai`** (memunculkan input/chip cepat opsional **Catatan Selesai / Lokasi Rak** tanpa menghambat eksekusi cepat, lalu mencatat ke `status_logs`), tombol **`Tandai Lunas`** (melunasi satu Invoice gabungan dalam 1 klik), dan **Modal Nota & Label QR** siap cetak (`@media print`) maupun kirim WA.
+> 4. **Halaman Tracking Publik & Smart Admin Bar (`/track/[kode_order]`):**
+>    - setiap kode acak unik dikodekan ke dalam QR Code berupa URL penuh `/track/[kode_order]`.
+>    - Desain *mobile-first*, *zero-login*, menampilkan progres 2 tahap (`Diproses` → `Selesai`), ETA akurat struk tersebut, **Catatan Selesai (`completion_note`)** jika sudah selesai, navigasi struk pasangan apabila berada dalam 1 Invoice multi-layanan beserta **Grand Total Invoice**, dan tombol bantuan WA admin.
+>    - **Smart Admin Bar:** Jika `/track/[kode_order]` dibuka oleh browser staf yang memiliki sesi login admin aktif, tampilkan panel aksi cepat staf (`✓ Tandai Selesai + Catatan Rak`, `Tandai Lunas`, `Kirim WA`) di bagian atas halaman.
+>    - Catat `tracking_views` via *client-side trigger* (`POST /api/track/[kode_order]/view`) yang mengabaikan bot preview WA, mengabaikan sesi admin aktif, dan deduplikasi per sesi perangkat.
 > 5. **Service Notifikasi WhatsApp (`lib/notifications.ts`):**
->    - Buat tombol "Kirim Notif WA" di `/admin` (saat pesanan `Diproses` maupun `Selesai`) yang membuka tautan `wa.me/628...` berisi pesan ramah (nama pelanggan, kode order, status terbaru, ETA, dan link tracking). Pisahkan logikanya di `lib/notifications.ts` agar siap disambung ke API Gateway nanti.
+>    - Pisahkan generator pesan `wa.me/628...` di `lib/notifications.ts` (mendukung pesan nota awal beserta Grand Total & link QR, serta pesan cucian `Selesai` beserta info lokasi rak/catatan selesai).
 >
-> Setelah selesai, jalankan server lokal dan lakukan pengujian *end-to-end* untuk memastikan alur homepage publik -> login admin via tombol -> buat pesanan -> 1-klik `Selesai` -> buka halaman tracking berfungsi tanpa error.
+> Setelah selesai, jalankan server lokal dan uji *end-to-end* seluruh alur untuk memastikan semuanya berjalan tanpa error.
 
 ---
 
-## Prompt Fase 2: Mode Scan QR Keranjang & Optimasi Kasir
-> Lanjutkan pengembangan LaundryLog ke **Fase 2** berdasarkan `PRD.md`.
+## Prompt Fase 2: Mode Kamera Scanner Staf Beruntun & Filter Kasir
+> Lanjutkan pengembangan LaundryLog ke **Fase 2** berdasarkan `PRD.md` dan `USER_STORIES.md`.
 >
 > Tambahkan fitur berikut:
-> 1. **Mode Scan QR Staf (`/admin/scan`):** Buat antarmuka khusus ponsel yang menggunakan kamera (serta input manual/simulasi kode order untuk testing di desktop) untuk memindai QR Code pada nota/label keranjang. Begitu terpindai, tampilkan detail singkat pesanan dan **satu tombol besar** untuk mengubah status dari `Diproses` menjadi `Selesai` secara instan (<5 detik), dilengkapi pintasan Kirim Notif WA.
-> 2. **Filter & Pencarian Cepat:** Tambahkan filter tab berdasarkan status pesanan (`Semua`, `Diproses`, `Selesai`, `Belum Lunas`) dan pencarian cepat berdasarkan nama pelanggan, nomor WA, atau kode order di halaman `/admin`.
-> 3. **Indikator Engagement:** Tampilkan jumlah `tracking_views` secara ringkas di kartu pesanan `/admin` agar pemilik laundry bisa memantau apakah pelanggan benar-benar membuka tautan tracking.
+> 1. **Mode Scanner Kamera Staf (`/admin/scan`):** Antarmuka layar penuh khusus ponsel staf yang mengaktifkan kamera untuk memindai QR Code pada label keranjang secara cepat (dilengkapi input kode simulasi untuk testing di desktop). Begitu QR terpindai, tampilkan kartu ringkas struk tersebut dan satu tombol besar **`✓ Tandai Selesai`** (beserta chip cepat opsional lokasi rak), tombol **`Tandai Lunas`** (jika Invoice belum lunas), dan pintasan **`Kirim WA`**.
+> 2. **Filter & Pencarian Cepat di `/admin`:** Tambahkan filter tab (`Semua`, `Diproses`, `Selesai`, `Belum Lunas`) serta pencarian instan berdasarkan nama pelanggan, nomor WA, kode struk (`LL-...`), atau kode invoice (`INV-...`).
+> 3. **Indikator Engagement:** Tampilkan badge jumlah `tracking_views` secara jelas pada setiap kartu struk di `/admin`.
 
 ---
 
-## Prompt Fase 3: Antar-Jemput Multi-Tenant, QRIS Statis & Generator Brosur Cetak
-> Lanjutkan pengembangan LaundryLog ke **Fase 3** berdasarkan `PRD.md`.
+## Prompt Fase 3: Antar-Jemput Multi-Tenant, QRIS Invoice Gabungan & Brosur QR Cetak
+> Lanjutkan pengembangan LaundryLog ke **Fase 3** berdasarkan `PRD.md` dan `USER_STORIES.md`.
 >
 > Tambahkan fitur berikut:
-> 1. **Formulir Antar-Jemput Multi-Tenant (`/pickup`):** Halaman publik *mobile-first* yang mendukung parameter slug toko (`/pickup?t=[tenant_slug]` dengan *fallback* otomatis ke tenant utama) dan bisa diisi di bawah 30 detik (nama, nomor WA, alamat kos/rumah, slot waktu jemput, catatan, dan pilihan layanan `service_id`). Beri penekanan visual/badge "Rekomendasi" pada layanan bermargin tinggi (*Express*, *Cuci Sepatu*, *Setrika Saja*). Hubungkan juga tombol pintasan dari homepage `/`.
-> 2. **Antrean Penjemputan di `/admin`:** Tambahkan tab "Antrean Jemput" agar staf bisa melihat permintaan masuk dan mengonversinya langsung menjadi pesanan aktif (`Diproses`) dalam **1 klik** (otomatis mengisi pelanggan, layanan pilihan, dan menyimpan `converted_order_id`).
-> 3. **Pembayaran QRIS Statis & Konfirmasi WA:** Tampilkan bagian pembayaran berisi gambar QRIS toko di halaman `/track/[kode_order]` jika `payment_status` masih `unpaid`, lengkap dengan tombol **"Saya Sudah Bayar (Konfirmasi WA)"** yang mengirim pesan konfirmasi berformat kode order ke WA kasir, serta tombol 1-klik **"Tandai Lunas"** di halaman `/admin`.
-> 4. **Generator Brosur Siap Cetak (`/promo-print`):** Buat halaman khusus dengan CSS `@media print` yang merender desain brosur A5 dan stiker meja kasir LaundryLog secara rapi, lengkap dengan QR Code dinamis yang mengarah ke `/pickup?t=[tenant_slug]` milik toko terkait.
+> 1. **Formulir Antar-Jemput Multi-Tenant (`/pickup`):** Halaman publik *mobile-first* mendukung `/pickup?t=[tenant_slug]` (*fallback* ke tenant utama) yang tuntas diisi <30 detik, menonjolkan badge **"Rekomendasi"** pada layanan bermargin tinggi (*Express*, *Cuci Sepatu*, *Setrika Saja*), serta terhubung dari Homepage `/`.
+> 2. **Antrean Penjemputan & Konversi 1-Klik di `/admin`:** Tambahkan tab "Antrean Jemput" agar staf dapat mengonversi permintaan masuk langsung ke form/transaksi aktif (`Diproses`) dengan membawa data pelanggan dan layanan pilihan (`converted_invoice_id`).
+> 3. **Pembayaran QRIS Statis (Grand Total Invoice) & Konfirmasi WA:** Tampilkan bagian pembayaran QRIS toko di `/track/[kode_order]` apabila `invoice.payment_status` masih `unpaid`, menampilkan nominal **Grand Total Invoice** beserta tombol **"Saya Sudah Bayar (Konfirmasi WA)"** ke kasir.
+> 4. **Generator Brosur & Stiker QR Siap Cetak (`/promo-print`):** Halaman desain cetak A5 dan stiker meja kasir dengan `@media print` berisi QR Code dinamis menuju `/pickup?t=[tenant_slug]`.
 
 ---
 
-## Prompt Fase 4: Dashboard Analitik Mitra & Kesiapan SaaS
-> Lanjutkan pengembangan LaundryLog ke **Fase 4** berdasarkan `PRD.md`.
+## Prompt Fase 4: Dashboard Analitik Mitra & Pengaturan SaaS
+> Lanjutkan pengembangan LaundryLog ke **Fase 4** berdasarkan `PRD.md` dan `USER_STORIES.md`.
 >
 > Tambahkan fitur berikut:
-> 1. **Dashboard Ringkasan (`/admin/analytics`):** Tampilkan metrik KPI sesuai Bagian 7 di `PRD.md`: persentase pesanan dengan `tracking_views >= 1` (*Tracking Engagement* terverifikasi non-bot), total omzet per kategori layanan beserta porsi persentase layanan margin tinggi (*Express*, *Cuci Sepatu*, *Setrika Saja*), dan tingkat *Repeat Order* pelanggan unik berdasarkan data `customers` per tenant.
-> 2. **Pengaturan Tenant (`/admin/settings`):** Halaman bagi pemilik laundry (`owner`) untuk mengubah nama toko, nomor WhatsApp admin (otomatis dinormalisasi ke `628xx`), alamat, gambar/URL QRIS statis toko, dan mengelola daftar harga/durasi layanan tanpa mengubah histori nota pesanan lama.
+> 1. **Dashboard Analitik KPI (`/admin/analytics`):** Tampilkan KPI sesuai Bagian 8 di `PRD.md`: persentase struk dengan `tracking_views >= 1` (*Tracking Engagement* non-bot), total omzet (`grand_total`) & porsi persentase layanan margin tinggi (*Express*, *Cuci Sepatu*, *Setrika Saja*), serta persentase *Repeat Order* pelanggan unik.
+> 2. **Pengaturan Tenant (`/admin/settings`):** Halaman khusus `owner` untuk mengelola nama toko, nomor WA admin (`628xx`), alamat, gambar/URL QRIS statis, serta tambah/ubah harga & durasi layanan tanpa merusak *snapshot* struk transaksi lama.
