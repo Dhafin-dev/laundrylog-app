@@ -7,3 +7,181 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
+model Tenant {
+  id             String          @id @default(cuid())
+  name           String
+  slug           String          @unique
+  whatsappNumber String          @map("whatsapp_number")
+  address        String
+  qrisImageUrl   String?         @map("qris_image_url")
+  qrisNmid       String?         @map("qris_nmid")
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  users          User[]
+  customers      Customer[]
+  services       Service[]
+  invoices       Invoice[]
+  orders         Order[]
+  pickupRequests PickupRequest[]
+  auditLogs      AuditLog[]
+
+  @@map("tenants")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  tenantId     String?    @map("tenant_id")
+  name         String
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  role         String     // "superadmin" | "owner" | "staff"
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  tenant       Tenant?    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  auditLogs    AuditLog[]
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+model Customer {
+  id          String    @id @default(cuid())
+  tenantId    String    @map("tenant_id")
+  name        String
+  phone       String
+  addressNote String?   @map("address_note")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices    Invoice[]
+  orders      Order[]
+
+  @@unique([tenantId, phone])
+  @@map("customers")
+}
+
+model Service {
+  id             String          @id @default(cuid())
+  tenantId       String          @map("tenant_id")
+  name           String
+  category       String          // "kiloan" | "satuan" | "express" | "setrika" | "sepatu"
+  unit           String          // "kg" | "pcs"
+  price          Int
+  estimatedHours Int             @map("estimated_hours")
+  isRecommended  Boolean         @default(false) @map("is_recommended")
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orders         Order[]
+  pickupRequests PickupRequest[]
+
+  @@index([tenantId])
+  @@map("services")
+}
+
+model Invoice {
+  id            String         @id @default(cuid())
+  tenantId      String         @map("tenant_id")
+  invoiceCode   String         @unique @map("invoice_code")
+  customerId    String         @map("customer_id")
+  deliveryFee   Int            @default(0) @map("delivery_fee")
+  grandTotal    Int            @map("grand_total")
+  paymentStatus String         @default("unpaid") @map("payment_status") // "unpaid" | "paid"
+  paymentMethod String?        @map("payment_method") // "cash" | "qris" | "transfer"
+  isPickup      Boolean        @default(false) @map("is_pickup")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  paidAt        DateTime?      @map("paid_at")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer      Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orders        Order[]
+  pickupRequest PickupRequest?
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@map("invoices")
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  tenantId       String      @map("tenant_id")
+  invoiceId      String      @map("invoice_id")
+  customerId     String      @map("customer_id")
+  orderCode      String      @unique @map("order_code")
+  serviceId      String      @map("service_id")
+  serviceName    String      @map("service_name")
+  unitPrice      Int         @map("unit_price")
+  unit           String
+  quantity       Float
+  subtotal       Int
+  currentStatus  String      @default("Diproses") @map("current_status") // "Diproses" | "Selesai"
+  completionNote String?     @map("completion_note")
+  etaAt          DateTime    @map("eta_at")
+  trackingViews  Int         @default(0) @map("tracking_views")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  completedAt    DateTime?   @map("completed_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice        Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  customer       Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  service        Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  statusLogs     StatusLog[]
+
+  @@index([tenantId])
+  @@index([invoiceId])
+  @@index([customerId])
+  @@map("orders")
+}
+
+model StatusLog {
+  id        String   @id @default(cuid())
+  orderId   String   @map("order_id")
+  status    String   // "Diproses" | "Selesai"
+  note      String?
+  updatedBy String?  @map("updated_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("status_logs")
+}
+
+model PickupRequest {
+  id                 String   @id @default(cuid())
+  tenantId           String   @map("tenant_id")
+  customerName       String   @map("customer_name")
+  phone              String
+  address            String
+  serviceId          String?  @map("service_id")
+  scheduledSlot      String   @map("scheduled_slot")
+  status             String   @default("pending") // "pending" | "picked_up" | "converted" | "cancelled"
+  convertedInvoiceId String?  @unique @map("converted_invoice_id")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  tenant             Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  service            Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  convertedInvoice   Invoice? @relation(fields: [convertedInvoiceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@map("pickup_requests")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String?  @map("tenant_id")
+  actorUserId String   @map("actor_user_id")
+  action      String
+  details     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant      Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  actor       User     @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("audit_logs")
+}
