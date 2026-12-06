@@ -74,12 +74,13 @@ Dokumen ini mengunci alur cerita pengguna (*End-to-End User Story*), skenario in
 | Kode | Peran | User Story | Fase |
 | :--- | :--- | :--- | :--- |
 | **US-01** | Pelanggan | Sebagai pelanggan, saya ingin memindai QR struk (via kamera HP atau tombol **Scan QR** di Homepage) tanpa login dan tanpa ketik kode, agar saya langsung melihat status cucian saya. | Fase 1 |
-| **US-02** | Staf / Admin | Sebagai staf, saya ingin login melalui tombol **Login Admin** di pojok Homepage (modal popup), agar pengunjung umum tidak pernah terhadang halaman login. | Fase 1 |
+| **US-02** | Staf / Owner / Superadmin | Sebagai pengguna internal, saya ingin login melalui tombol **Login Admin** di pojok Homepage (tombol **Masuk**) dan diarahkan otomatis sesuai role (`superadmin` → `/platform`, `owner`/`staff` → `/admin`), agar pengunjung umum tidak pernah terhadang halaman login. | Fase 1 |
 | **US-03** | Staf Kasir | Sebagai kasir, saya ingin setiap layanan yang dipilih pelanggan otomatis menjadi struk/QR terpisah namun harganya langsung ditotal dalam 1 pembayaran (`Invoice`), agar ETA tiap cucian akurat dan pelanggan cukup bayar 1 kali. | Fase 1 |
 | **US-04** | Staf Kasir | Sebagai kasir, saya tidak ingin diganggu kolom catatan saat input pesanan masuk, dan hanya mengisi catatan singkat opsional (seperti nomor rak) **setelah mengeklik `Selesai`**, agar antrean awal cepat dan pengambilan barang rapi. | Fase 1 |
 | **US-05** | Staf Laundry | Sebagai staf bagian cuci/setrika, saya ingin memindai QR pada keranjang cucian dan langsung menekan 1 tombol besar **`✓ Tandai Selesai`** tanpa mengetik kode order, agar pembaruan status selesai <5 detik. | Fase 1 & 2 |
 | **US-06** | Pelanggan | Sebagai anak kos, saya ingin memindai QR brosur untuk memesan jemput cucian <30 detik dan membayar Grand Total tagihan via QRIS di halaman tracking dengan konfirmasi WA 1-klik. | Fase 3 |
-| **US-07** | Owner Mitra | Sebagai pemilik laundry, saya ingin melihat KPI adopsi tracking (bebas bias bot), omzet layanan margin tinggi, *repeat order*, serta mengatur harga & QRIS toko sendiri. | Fase 4 |
+| **US-07** | Owner & Staf | Sebagai pemilik laundry (`owner`), saya ingin mengatur harga, QRIS, dan profil toko di `/admin/settings` sementara `staff` hanya dapat melihat (*read-only*) halaman `/admin/settings` dan `/admin/analytics`, agar operasional transparan tanpa risiko perubahan harga sepihak. | `/admin/analytics`, `/admin/settings` |
+| **US-08** | Platform Admin (`superadmin`) | Sebagai pemilik platform LaundryLog, saya ingin mengelola seluruh mitra laundry (CRUD tenant, suspend `is_active`, membuat/reset akun Owner, dan melihat metrik agregat non-PII) di `/platform`, agar bisnis multi-tenant terkelola tanpa mencampuri data pelanggan toko. | `/platform` |
 
 ---
 
@@ -88,7 +89,7 @@ Dokumen ini mengunci alur cerita pengguna (*End-to-End User Story*), skenario in
 1. **Homepage Publik (`/`)**
    * **Elemen Utama:** Header brand + tombol **`Login Admin`**; Hero Card dengan tombol utama besar **`📷 Scan QR Nota Saya`** (buka kamera pemindai QR); akordeon/kolom kecil *"Masukkan kode nota manual"* (`LL-XXXXXX` + tombol **`Cek Nota`**); ringkasan katalog harga & tombol **`Hubungi WA Laundry`**.
 2. **Modal Login Admin (di atas `/`)**
-   * **Elemen Utama:** Input Email & Password, tombol **`Masuk ke Kasir`**, tombol bantu **`Login Demo 1-Klik`**, dan tombol **`Tutup (×)`**.
+   * **Elemen Utama:** Input Email & Password, tombol **`Masuk`** (redirect otomatis: `superadmin` → `/platform`, `owner`/`staff` → `/admin`), pilihan demo per peran (**`Demo Staff`**, **`Demo Owner`**, **`Demo Superadmin`**), dan tombol **`Tutup (×)`**.
 3. **Dashboard Kasir (`/admin`)**
    * **Panel Kiri (Checkout Cepat):** Input No WA (*auto-lookup* pelanggan lama) & Nama; pemilih layanan + berat/jumlah desimal; tombol **`+ Tambah Layanan (Beda Struk, Satu Bayar)`**; toggle `Antar-Jemput` (+ ongkir opsional); ringkasan daftar struk yang akan terbit beserta **ETA akurat per struk** dan **Grand Total Gabungan**; toggle **`Belum Lunas` / `Lunas`** (`Tunai`/`QRIS`/`Transfer`); tombol utama **`Simpan & Buat QR`** + **`Reset`**. *(Tanpa kolom catatan awal).*
    * **Panel Kanan (Daftar Struk Keranjang & Invoice):** Kartu ringkasan harian (*Diproses*, *Selesai*, *Belum Lunas*); Kartu Struk menampilkan `order_code`, nama & WA pelanggan, 1 jenis layanan & berat, ETA spesifik, badge bayar Invoice, indikator `👁 dilihat`, serta tombol:

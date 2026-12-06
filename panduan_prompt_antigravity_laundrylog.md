@@ -11,7 +11,7 @@ Pastikan file `PRD.md` dan `USER_STORIES.md` berada di folder root proyek Anda s
 >
 > Pastikan aturan operasional & fitur berikut terimplementasi penuh tanpa celah:
 > 1. **Skema Database & Seed (`PRD.md` Bagian 6):**
->    - Terapkan pemisahan **`invoices` (1 Transaksi Pembayaran / Grand Total)** dan **`orders` (1 Layanan = 1 Struk Keranjang / QR Mandiri)** beserta dukungan `tenant_id` (*multi-tenant*), `@@unique([tenant_id, phone])` pada `customers` (nomor WA dinormalisasi `628xx`), kuantitas `Float` (mendukung kg desimal), nominal Rupiah `Int`, dan *snapshot* layanan pada `orders`.
+>    - Terapkan pemisahan **`invoices` (1 Transaksi Pembayaran / Grand Total)** dan **`orders` (1 Layanan = 1 Struk Keranjang / QR Mandiri)** beserta dukungan `tenant_id` (*multi-tenant*), `tenants.is_active`, `users.tenant_id` (nullable untuk `superadmin`), `users.role` (`superadmin`, `owner`, `staff`), `audit_logs`, `@@unique([tenant_id, phone])` pada `customers` (nomor WA dinormalisasi `628xx`), kuantitas `Float` (mendukung kg desimal), nominal Rupiah `Int`, dan *snapshot* layanan pada `orders`.
 >    - Status pesanan hanya terdiri dari 2 nilai: **`Diproses`** dan **`Selesai`**.
 >    - Kolom `completion_note` pada `orders` hanya diisi secara opsional saat/setelah pesanan ditandai **`Selesai`** (tidak ada catatan proses cuci di awal).
 >    - Buat `seed.ts` berisi 1 tenant demo ("LaundryLog Kampus", slug: `laundrylog-kampus`), akun owner & staf demo, katalog layanan lengkap, serta data dummy `invoices` dan `orders` (termasuk contoh 1 invoice multi-layanan yang menghasilkan 2 struk QR berbeda ETA, variasi status `Diproses` & `Selesai` dengan contoh catatan lokasi rak, serta variasi `unpaid` & `paid`).
@@ -60,4 +60,5 @@ Pastikan file `PRD.md` dan `USER_STORIES.md` berada di folder root proyek Anda s
 >
 > Tambahkan fitur berikut:
 > 1. **Dashboard Analitik KPI (`/admin/analytics`):** Tampilkan KPI sesuai Bagian 8 di `PRD.md`: persentase struk dengan `tracking_views >= 1` (*Tracking Engagement* non-bot), total omzet (`grand_total`) & porsi persentase layanan margin tinggi (*Express*, *Cuci Sepatu*, *Setrika Saja*), serta persentase *Repeat Order* pelanggan unik.
-> 2. **Pengaturan Tenant (`/admin/settings`):** Halaman khusus `owner` untuk mengelola nama toko, nomor WA admin (`628xx`), alamat, gambar/URL QRIS statis, serta tambah/ubah harga & durasi layanan tanpa merusak *snapshot* struk transaksi lama.
+> 2. **Pengaturan Tenant (`/admin/settings`):** Halaman toko di mana `staff` hanya dapat melihat (*read-only* dengan banner pemberitahuan), sedangkan hanya `owner` yang dapat mengubah nama toko, nomor WA admin (`628xx`), alamat, gambar/URL QRIS statis, serta tambah/ubah harga & durasi layanan tanpa merusak *snapshot* struk transaksi lama (tercatat di `audit_logs`).
+> 3. **Platform Admin (`/platform`):** Halaman khusus `superadmin` untuk CRUD mitra laundry (tambah toko, atur `slug`, soft-suspend `is_active`), membuat/reset akun `owner`, dan melihat metrik agregat non-PII lintas tenant.

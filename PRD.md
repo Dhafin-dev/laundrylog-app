@@ -51,16 +51,19 @@
 | **F-09** | Formulir Antar-Jemput Multi-Tenant (`/pickup`) | P1 (Tinggi) | Fase 3 | Formulir publik cepat (<30 detik) mendukung `?t=[tenant_slug]` dengan konversi 1-klik menjadi transaksi aktif di `/admin`. |
 | **F-10** | Pembayaran QRIS Statis (1x Total Invoice) | P2 (Sedang) | Fase 3 | Tampilan QRIS toko dengan nominal *Grand Total Invoice* di halaman tracking saat `unpaid` + tombol konfirmasi bayar via WA ke kasir. |
 | **F-11** | Generator Brosur & Stiker QR Siap Cetak | P2 (Sedang) | Fase 3 | Halaman cetak layout A5 & stiker meja kasir berisi QR Code dinamis menuju `/pickup?t=[tenant_slug]`. |
-| **F-12** | Dashboard Analitik KPI & Pengaturan Tenant | P2 (Sedang) | Fase 4 | Laporan *Tracking Engagement* (anti-bot), omzet layanan margin tinggi, *Repeat Order*, serta manajemen profil, QRIS, & harga layanan toko. |
+| **F-12** | Dashboard Analitik KPI, Pengaturan Tenant & Platform Admin | P2 (Sedang) | Fase 4 | Laporan *Tracking Engagement*, omzet margin tinggi, *Repeat Order*; `/admin/settings` (*write* khusus `owner`, *read* untuk `staff`); serta `/platform` (`superadmin` untuk CRUD tenant & reset akun Owner). |
 
 ---
 
 ## 5. Spesifikasi Fungsional & Kriteria Penerimaan (Acceptance Criteria)
 
-### A. Homepage Publik (`/`) & Login Admin Opsional
+### A. Homepage Publik (`/`) & Autentikasi Berbasis Role
 1. Pengunjung umum langsung dapat mengakses `/` tanpa paksaan login.
-2. Komponen utama menampilkan tombol besar **`📷 Scan QR Nota Saya`** (membuka kamera perangkat untuk memindai QR struk dan otomatis mengarahkan ke `/track/[order_code]`), disertai opsi sekunder lipat/kecil untuk mengetik kode nota manual bila kertas QR rusak.
-3. Tombol **`Login Admin`** di header hanya memunculkan **Modal Login** saat diklik oleh staf/pemilik untuk masuk ke `/admin` (dilengkapi *1-Click Demo Login* pada mode MVP).
+2. Komponen utama menampilkan tombol besar **`Scan QR Nota Saya`** (membuka kamera perangkat untuk memindai QR struk dan otomatis mengarahkan ke `/track/[order_code]`), disertai opsi sekunder lipat/kecil untuk mengetik kode nota manual bila kertas QR rusak.
+3. Tombol **`Login Admin`** di header hanya memunculkan **Modal Login** (tombol submit **`Masuk`**) saat diklik. Sistem mengarahkan pengguna secara otomatis berdasarkan `user.role`:
+   * **`superadmin`** → diarahkan ke **`/platform`** (kontrol multi-tenant).
+   * **`owner` / `staff`** → diarahkan ke **`/admin`** (operasional toko sesuai `tenant_id`).
+   * Pada mode MVP tersedia pilihan *1-Click Demo Login* per peran (`Demo Staff`, `Demo Owner`, `Demo Superadmin`).
 
 ### B. Modul Kasir & Checkout (`/admin`)
 1. Staf mengisi Nomor WhatsApp pelanggan (`08xx` otomatis dinormalisasi ke `628xx` dan melakukan *auto-lookup* nama pelanggan lama dari tabel `customers`) dan Nama Pelanggan.
@@ -81,7 +84,7 @@
 1. Diakses langsung tanpa login ketika QR Code dipindai atau link WA diklik.
 2. Menampilkan status 2 tahap yang tegas (`Diproses` → `Selesai`), **ETA spesifik struk tersebut**, rincian layanan (*snapshot* nama, harga satuan, berat/jumlah, subtotal), serta **Catatan Selesai / Lokasi Rak (`completion_note`)** apabila status sudah `Selesai`.
 3. **Keterhubungan Satu Transaksi (`Invoice`):** Jika dalam 1 transaksi pembayaran pelanggan memiliki lebih dari 1 struk keranjang (misal Struk 1: *Express* [Selesai], Struk 2: *Cuci Sepatu* [Diproses]), halaman menampilkan tautan tab ringkas untuk berpindah melihat struk pasangannya serta menampilkan **Grand Total gabungan** dan status pembayaran (`Lunas` / `Belum Lunas`).
-4. **Smart Admin Action Bar (Zero-Typing bagi Staf):** Jika halaman `/track/[kode_order]` dibuka dari perangkat staf yang memiliki sesi login `/admin` aktif (hasil scan QR keranjang pakai kamera HP), bagian atas layar otomatis memunculkan panel aksi cepat staf (**`✓ Tandai Selesai (+ Catatan Rak)`**, **`Tandai Lunas`**, **`Kirim WA`**) tanpa menghitung kunjungan tersebut ke metrik pelanggan.
+4. **Smart Admin Action Bar (Zero-Typing bagi Staf/Owner):** Jika halaman `/track/[kode_order]` dibuka dari perangkat staf atau owner toko (`role in ['owner', 'staff']` dengan `tenant_id` cocok) yang memiliki sesi login aktif, bagian atas layar otomatis memunculkan panel aksi cepat (**`✓ Tandai Selesai`**, **`Tandai Lunas`**, **`WA`**). Sesi `superadmin` dan sesi admin toko tersebut tidak dihitung ke metrik `tracking_views` pelanggan.
 5. **Akurasi Metrik `tracking_views`:** Kunjungan dicatat via *client-side trigger* (`POST /api/track/[kode_order]/view`) yang mengabaikan *bot/crawler* (seperti *link preview* WhatsApp), mengabaikan sesi admin aktif, dan melakukan deduplikasi per sesi perangkat.
 
 ### D. Modul Notifikasi WhatsApp (`lib/notifications.ts`)
@@ -100,8 +103,9 @@
 * **Database:** SQLite (MVP lokal) → kompatibel penuh ke PostgreSQL / Supabase.
 * **Konvensi Tipe Data:** Seluruh nominal Rupiah menggunakan **`Int`**; kuantitas layanan menggunakan **`Float`** (mendukung berat desimal seperti `2.5` kg).
 * **Entitas Database Utama:**
-  * `tenants`: `id`, `name`, `slug` (unique), `whatsapp_number` (`628xx`), `address`, `qris_image_url` (nullable), `created_at`
-  * `users`: `id`, `tenant_id`, `name`, `email` (unique), `password_hash`, `role` (`owner`, `staff`), `created_at`
+  * `tenants`: `id`, `name`, `slug` (unique — hanya dapat diubah oleh `superadmin`), `whatsapp_number` (`628xx`), `address`, `qris_image_url` (nullable), `is_active` (`Boolean`, default `true` untuk soft-suspend oleh `superadmin`), `created_at`
+  * `users`: `id`, `tenant_id` (`String?`, nullable — wajib `null` untuk `superadmin`, wajib terisi untuk `owner` & `staff`), `name`, `email` (unique), `password_hash`, `role` (`superadmin`, `owner`, `staff`), `created_at`
+  * `audit_logs`: `id`, `tenant_id` (nullable), `actor_user_id`, `action` (misal `UPDATE_STORE_SETTINGS`, `CREATE_TENANT`, `RESET_OWNER_PASSWORD`), `details` (nullable), `created_at`
   * `customers`: `id`, `tenant_id`, `name`, `phone` (`628xx`), `address_note` (nullable), `created_at` — `@@unique([tenant_id, phone])`
   * `services`: `id`, `tenant_id`, `name`, `category` (`kiloan`, `satuan`, `express`, `setrika`, `sepatu`), `unit` (`kg`, `pcs`), `price` (`Int`), `estimated_hours` (`Int`), `is_active` (`Boolean`, default `true`)
   * `invoices` *(Grup Pembayaran Satu Transaksi)*: `id`, `tenant_id`, `invoice_code` (unique, misal `INV-8F4K2A`), `customer_id`, `delivery_fee` (`Int`, default `0` untuk ongkir antar-jemput), `grand_total` (`Int` — total seluruh `orders.subtotal` + `delivery_fee`), `payment_status` (`unpaid`, `paid`), `payment_method` (`cash`, `qris`, `transfer` — nullable), `is_pickup` (`Boolean`, default `false`), `created_at`, `paid_at` (nullable)
@@ -121,7 +125,7 @@
 * **Kecepatan Meja Kasir:** Input pesanan 1 layanan tuntas <15 detik (tanpa kolom catatan awal); penyelesaian pesanan `Diproses` → `Selesai` tuntas <5 detik via 1 klik atau scan QR.
 * **Pengalaman QR-First:** Seluruh QR Code menggunakan koreksi error tinggi (*Error Correction Level M/Q*) dan kontras tajam agar terbaca kamera ponsel kelas menengah dalam <1 detik, baik di layar maupun kertas struk thermal 58mm.
 * **Aksesibilitas Tanpa Friksi:** Pengunjung umum tidak pernah diwajibkan login pada `/`, `/track/[kode_order]`, maupun `/pickup`.
-* **Keamanan Dasar:** Rute `/admin/*` dan aksi mutasi staf dilindungi sesi autentikasi per `tenant_id`; nomor telepon pelanggan pada halaman publik `/track/[kode_order]` disamarkan sebagian (misal `62812****890`).
+* **Keamanan Dasar:** Rute `/platform/*` dan `/api/platform/*` hanya dapat diakses oleh `superadmin` (tanpa akses PII pelanggan toko); rute `/admin/*` dan aksi mutasi staf dilindungi sesi autentikasi per `tenant_id` (di mana `staff` hanya memiliki akses *read-only* pada `/admin/settings` dan mutasi `/api/admin/settings/*` dibatasi khusus `owner`); nomor telepon pelanggan pada halaman publik `/track/[kode_order]` disamarkan sebagian (misal `62812****890`).
 
 ---
 

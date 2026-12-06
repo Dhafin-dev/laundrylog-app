@@ -27,12 +27,18 @@ Feature: Homepage Publik QR-First dan Login Admin Opsional
     And pelanggan menekan tombol "Cek"
     Then sistem mengarahkan pelanggan ke halaman "/track/LL-8F4K2A"
 
-  Scenario: Staf membuka Modal Login Admin dari Homepage
+  Scenario: Staf atau Owner masuk lewat Modal Login Admin dari Homepage
     Given staf berada di halaman "/"
     When staf menekan tombol "Login Admin"
     Then sistem menampilkan modal "Login Staf / Admin"
-    When staf menekan tombol "Isi Akun Demo (1 Klik)" dan menekan "Masuk ke Kasir"
+    When staf menekan tombol "Demo Staff" dan menekan "Masuk"
     Then sistem mengarahkan staf ke halaman "/admin"
+
+  Scenario: Platform Admin (superadmin) masuk lewat Modal Login yang sama
+    Given platform admin berada di halaman "/"
+    When platform admin menekan tombol "Login Admin"
+    And platform admin menekan "Demo Superadmin" dan menekan "Masuk"
+    Then sistem mengarahkan platform admin ke halaman "/platform"
 ```
 
 ---
@@ -169,9 +175,44 @@ Feature: Dashboard Analitik KPI dan Pengaturan Toko
     And sistem menampilkan porsi omzet layanan margin tinggi (Express, Cuci Sepatu, Setrika Saja)
     And sistem menampilkan persentase "Repeat Order" pelanggan unik dalam 30 hari
 
+  Scenario: Staf hanya dapat melihat halaman Pengaturan Toko (Read-Only)
+    Given staf dengan role "staff" sudah login dan membuka "/admin/settings"
+    Then sistem menampilkan banner "Mode Lihat (Staf) — Hanya Owner yang dapat mengubah pengaturan toko"
+    And tombol simpan atau ubah harga tidak dapat diklik oleh staf
+    And permintaan API mutasi ke "/api/admin/settings" oleh role "staff" ditolak dengan status 403
+
   Scenario: Owner mengubah harga layanan tanpa mengubah nota lama
     Given terdapat nota lama "LL-8F4K2A" dengan snapshot harga "Rp10.000/kg"
-    When owner mengubah harga layanan "Express 6 Jam" menjadi "Rp12.000/kg" di "/admin/settings"
+    When owner dengan role "owner" mengubah harga layanan "Express 6 Jam" menjadi "Rp12.000/kg" di "/admin/settings"
     Then transaksi baru menggunakan harga "Rp12.000/kg"
     And nota lama "LL-8F4K2A" tetap menampilkan harga "Rp10.000/kg"
+    And sistem mencatat perubahan ke "audit_logs"
+```
+
+---
+
+## Feature 7: Platform Admin Multi-Tenant (`/platform`)
+```gherkin
+Feature: Kontrol Multi-Tenant Platform Admin
+  Sebagai Platform Admin (superadmin)
+  Saya ingin mengelola mitra laundry di halaman /platform
+  Agar saya dapat menambah, menonaktifkan, dan mereset akun Owner tanpa melihat data pribadi pelanggan toko
+
+  Scenario: Superadmin membuat tenant baru dan akun Owner perdana
+    Given platform admin dengan role "superadmin" sudah login di "/platform"
+    When platform admin menekan "+ Tambah Tenant"
+    And mengisi nama toko "Laundry Bersih Jaya", slug "laundry-bersih-jaya", serta email Owner baru
+    Then sistem membuat tenant baru dengan status aktif dan akun "owner" terkait
+    And sistem tidak menampilkan daftar nama atau nomor WhatsApp pelanggan akhir di "/platform"
+
+  Scenario: Superadmin menonaktifkan (soft-suspend) tenant tanpa merusak QR lama
+    Given tenant "LaundryLog Kampus" memiliki pesanan aktif
+    When platform admin menonaktifkan tenant tersebut (is_active = false)
+    Then staf dan owner toko tersebut tidak dapat mengakses "/admin"
+    And tautan tracking "/track/[kode_order]" yang sudah tercetak tetap terbaca tanpa error database
+
+  Scenario: Non-superadmin dilarang mengakses /platform
+    Given pengguna login dengan role "owner" atau "staff"
+    When pengguna mencoba membuka "/platform"
+    Then sistem menolak akses atau mengarahkan kembali ke "/admin"
 ```
