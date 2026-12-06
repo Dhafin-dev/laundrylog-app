@@ -1,4 +1,6 @@
-# BDD Gherkin Scenarios: LaundryLog
+# BDD Gherkin Scenarios: LaundryLog (Locked v2.0)
+
+> **Status Dokumen:** Terkunci (*Locked Baseline* — jangan diubah kecuali ada perubahan resmi pada `PRD.md` & `USER_STORIES.md`)
 
 Dokumen ini memetakan seluruh alur halaman dan fitur **LaundryLog** ke dalam skenario **Gherkin** (`Given / When / Then`) untuk kebutuhan **Behaviour Driven Development (BDD)** serta verifikasi bahwa setiap halaman berjalan sesuai [PRD.md](PRD.md) dan [USER_STORIES.md](USER_STORIES.md).
 
