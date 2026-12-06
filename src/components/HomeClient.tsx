@@ -121,6 +121,8 @@ export function HomeClient({
           {/* Manual Fallback Input */}
           <form onSubmit={handleManualSubmit} className="flex w-full items-center gap-2.5">
             <input
+              id="track-order-code"
+              name="orderCode"
               type="text"
               value={code}
               onChange={(e) => {

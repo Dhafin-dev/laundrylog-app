@@ -22,31 +22,40 @@ export function formatRupiah(amount: number): string {
 
 export function formatEta(dateInput: Date | string): string {
   const d = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  const tz = "Asia/Jakarta";
+
+  const dayKey = (dt: Date) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(dt);
+
   const now = new Date();
-  const isToday =
-    d.getDate() === now.getDate() &&
-    d.getMonth() === now.getMonth() &&
-    d.getFullYear() === now.getFullYear();
+  const tomorrow = new Date(now.getTime() + 24 * 3600 * 1000);
 
-  const tomorrow = new Date(now);
-  tomorrow.setDate(now.getDate() + 1);
-  const isTomorrow =
-    d.getDate() === tomorrow.getDate() &&
-    d.getMonth() === tomorrow.getMonth() &&
-    d.getFullYear() === tomorrow.getFullYear();
+  const targetKey = dayKey(d);
+  const timeStr = new Intl.DateTimeFormat("id-ID", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+    .format(d)
+    .replace(":", ".");
 
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
+  if (targetKey === dayKey(now)) return `Hari ini, ${timeStr} WIB`;
+  if (targetKey === dayKey(tomorrow)) return `Besok, ${timeStr} WIB`;
 
-  if (isToday) return `Hari ini, ${hh}.${mm} WIB`;
-  if (isTomorrow) return `Besok, ${hh}.${mm} WIB`;
-
-  const dayStr = d.toLocaleDateString("id-ID", {
+  const dayStr = new Intl.DateTimeFormat("id-ID", {
+    timeZone: tz,
     weekday: "long",
     day: "numeric",
     month: "short",
-  });
-  return `${dayStr}, ${hh}.${mm} WIB`;
+  }).format(d);
+
+  return `${dayStr}, ${timeStr} WIB`;
 }
 
 export function generateCode(prefix: string): string {

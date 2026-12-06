@@ -470,6 +470,7 @@ export function TrackingClient({ initialOrder, staffSession }: TrackingClientPro
                         {new Date(log.createdAt).toLocaleTimeString("id-ID", {
                           hour: "2-digit",
                           minute: "2-digit",
+                          timeZone: "Asia/Jakarta",
                         })}
                       </span>
                     </li>
