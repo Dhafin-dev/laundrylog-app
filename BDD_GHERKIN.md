@@ -1,0 +1,175 @@
+# BDD Gherkin Scenarios: LaundryLog
+
+Dokumen ini memetakan seluruh alur halaman dan fitur **LaundryLog** ke dalam skenario **Gherkin** (`Given / When / Then`) untuk kebutuhan **Behaviour Driven Development (BDD)** serta verifikasi bahwa setiap halaman berjalan sesuai [PRD.md](PRD.md) dan [USER_STORIES.md](USER_STORIES.md).
+
+---
+
+## Feature 1: Homepage Publik & Login Admin Opsional (`/`)
+```gherkin
+Feature: Homepage Publik QR-First dan Login Admin Opsional
+  Sebagai pengunjung atau staf laundry
+  Saya ingin mengakses homepage tanpa paksaan login
+  Agar pelanggan bisa langsung cek cucian dan staf bisa login hanya saat dibutuhkan
+
+  Scenario: Pelanggan membuka Homepage tanpa login
+    Given pelanggan berada di halaman "/"
+    Then sistem menampilkan tombol utama "Scan QR Nota Saya"
+    And sistem menampilkan kolom input manual kode nota sebagai cadangan
+    And sistem menampilkan tombol "Login Admin" di pojok kanan atas
+    And sistem tidak menampilkan halaman atau modal login secara otomatis
+
+  Scenario: Pelanggan mengecek nota menggunakan kode manual
+    Given pelanggan berada di halaman "/"
+    And terdapat pesanan dengan kode "LL-8F4K2A"
+    When pelanggan memasukkan "LL-8F4K2A" ke kolom kode nota
+    And pelanggan menekan tombol "Cek"
+    Then sistem mengarahkan pelanggan ke halaman "/track/LL-8F4K2A"
+
+  Scenario: Staf membuka Modal Login Admin dari Homepage
+    Given staf berada di halaman "/"
+    When staf menekan tombol "Login Admin"
+    Then sistem menampilkan modal "Login Staf / Admin"
+    When staf menekan tombol "Isi Akun Demo (1 Klik)" dan menekan "Masuk ke Kasir"
+    Then sistem mengarahkan staf ke halaman "/admin"
+```
+
+---
+
+## Feature 2: Kasir Cepat — 1 Total Bayar, Pisah Struk QR per Layanan (`/admin`)
+```gherkin
+Feature: Pencatatan Transaksi Kasir dengan Pemisahan Struk QR
+  Sebagai staf kasir
+  Saya ingin mencatat beberapa layanan dalam satu pembayaran (Invoice)
+  Agar harga langsung ditotal namun setiap layanan memiliki QR Code dan ETA akurat masing-masing
+
+  Background:
+    Given staf "Budi" sudah login di halaman "/admin"
+
+  Scenario: Auto-lookup pelanggan lama berdasarkan nomor WhatsApp
+    Given pelanggan "Rina" sudah terdaftar dengan nomor "6281234567890"
+    When staf mengetik "081234567890" pada kolom Nomor WhatsApp
+    Then sistem menormalisasi nomor menjadi "6281234567890"
+    And sistem otomatis mengisi kolom Nama Pelanggan dengan "Rina"
+
+  Scenario: Membuat 1 Invoice dengan 2 layanan berbeda (Express dan Cuci Sepatu)
+    Given staf mengisi data pelanggan "Rina" ("6281234567890")
+    When staf memilih layanan "Express 6 Jam" dengan berat "2.5" kg (Rp25.000)
+    And staf menekan "+ Tambah Layanan (Beda Struk)"
+    And staf memilih layanan "Cuci Sepatu" dengan jumlah "1" pcs (Rp30.000)
+    Then sistem menampilkan Grand Total "Rp55.000"
+    And sistem tidak menampilkan kolom catatan proses cuci awal
+    When staf memilih status pembayaran "Belum Lunas"
+    And staf menekan "Simpan & Terbitkan 2 QR"
+    Then sistem membuat 1 Invoice dengan grand_total 55000
+    And sistem menerbitkan 2 struk QR terpisah dengan status awal "Diproses"
+    And struk Express memiliki ETA +6 jam sedangkan struk Cuci Sepatu memiliki ETA +72 jam
+    And sistem menampilkan Modal Nota Digital berisi 2 QR Code dan Grand Total "Rp55.000"
+```
+
+---
+
+## Feature 3: Penyelesaian 1-Klik & Pelunasan Invoice (`/admin` & `/admin/scan`)
+```gherkin
+Feature: Pembaruan Status 1-Klik dan Catatan Rak Opsional
+  Sebagai operator laundry
+  Saya ingin mengubah status cucian dari Diproses ke Selesai dalam 1 klik atau 1 scan QR
+  Agar operasional cepat dan lokasi rak cucian tercatat rapi
+
+  Scenario: Staf menyelesaikan 1 struk di Dashboard Kasir dengan catatan rak opsional
+    Given terdapat struk "LL-8F4K2A" (Express) dan "LL-9B2M1X" (Cuci Sepatu) dalam "INV-9012"
+    And kedua struk berstatus "Diproses"
+    When staf menekan tombol "Tandai Selesai" pada kartu "LL-8F4K2A"
+    And staf memilih chip cepat "Rak A" atau mengetik "Rak A-2 (1 bungkus)"
+    And staf menekan "Simpan Selesai"
+    Then status "LL-8F4K2A" berubah menjadi "Selesai" dengan completion_note "Rak A-2 (1 bungkus)"
+    And status "LL-9B2M1X" tetap "Diproses"
+    And sistem mencatat perubahan ke "status_logs"
+
+  Scenario: Staf melunasi seluruh struk dalam 1 Invoice sekaligus
+    Given "INV-9012" berstatus pembayaran "unpaid"
+    When staf menekan tombol "Tandai Lunas" pada kartu "LL-8F4K2A"
+    Then status pembayaran "INV-9012" berubah menjadi "paid"
+    And baik "LL-8F4K2A" maupun "LL-9B2M1X" menampilkan badge "Lunas"
+
+  Scenario: Staf menyelesaikan cucian lewat Mode Scan QR (/admin/scan)
+    Given staf membuka halaman "/admin/scan" di ponsel
+    When kamera staf memindai QR Code "LL-8F4K2A"
+    Then sistem menampilkan detail ringkas "Rina · Express 6 Jam · 2.5 kg"
+    When staf menekan tombol besar "Tandai Selesai"
+    Then status "LL-8F4K2A" langsung berubah menjadi "Selesai"
+```
+
+---
+
+## Feature 4: Halaman Tracking Publik & Smart Admin Bar (`/track/[kode_order]`)
+```gherkin
+Feature: Pelacakan Cucian Zero-Login dan Smart Admin Bar
+  Sebagai pelanggan atau staf yang memindai QR struk
+  Saya ingin langsung melihat status cucian atau memprosesnya tanpa mengetik kode
+  Agar pelanggan tenang dan staf bekerja lebih cepat
+
+  Scenario: Pelanggan melihat status cucian dan struk pasangan dalam 1 Invoice
+    Given pelanggan tidak sedang login admin
+    When pelanggan membuka "/track/LL-8F4K2A" dari hasil scan QR
+    Then sistem menampilkan progres 2 tahap dengan posisi aktif "Diproses"
+    And sistem menampilkan ETA akurat untuk layanan Express
+    And sistem menampilkan tautan ke struk pasangan "LL-9B2M1X · Cuci Sepatu (Diproses)"
+    And sistem menampilkan Grand Total "Rp55.000" dengan status "Belum Lunas"
+    And sistem menambah "tracking_views" sebanyak 1 untuk sesi perangkat tersebut
+
+  Scenario: Bot link preview WhatsApp membuka tautan tracking
+    Given request berasal dari user-agent bot preview WhatsApp
+    When tautan "/track/LL-8F4K2A" diakses oleh bot
+    Then nilai "tracking_views" di database tidak bertambah
+
+  Scenario: Staf yang sedang login memindai QR struk dengan kamera HP biasa
+    Given staf sudah memiliki sesi login admin yang aktif di browser ponsel
+    When staf membuka "/track/LL-8F4K2A"
+    Then sistem menampilkan "Smart Admin Bar" di bagian atas layar dengan tombol "Selesai", "Lunas", dan "WA"
+    And sistem tidak menambah "tracking_views" pelanggan
+```
+
+---
+
+## Feature 5: Antar-Jemput Multi-Tenant, QRIS Statis & Brosur Cetak (Fase 3)
+```gherkin
+Feature: Pemesanan Antar-Jemput, Pembayaran QRIS Statis, dan Brosur Cetak
+  Sebagai pelanggan kos dan pemilik laundry
+  Saya ingin memesan jemput lewat QR brosur dan membayar QRIS dari halaman tracking
+  Agar transaksi berjalan tanpa harus datang ke toko
+
+  Scenario: Pelanggan memesan antar-jemput melalui QR brosur
+    Given pelanggan memindai QR pada brosur menuju "/pickup?t=laundrylog-kampus"
+    When pelanggan mengisi nama, nomor WhatsApp, alamat kos, memilih slot "Sore 15-17", dan memilih layanan "Express 6 Jam"
+    And pelanggan menekan "Pesan Jemput Sekarang"
+    Then permintaan tersimpan di "pickup_requests" dengan status "pending"
+    And permintaan muncul pada tab "Antrean Jemput" di halaman "/admin"
+
+  Scenario: Pelanggan melihat QRIS Statis dan konfirmasi bayar via WhatsApp
+    Given "INV-9012" masih berstatus "Belum Lunas"
+    When pelanggan membuka "/track/LL-8F4K2A"
+    Then sistem menampilkan gambar QRIS Statis toko beserta nominal "Rp55.000"
+    And pelanggan dapat menekan "Saya Sudah Bayar (Konfirmasi WA)" untuk membuka chat WhatsApp ke kasir
+```
+
+---
+
+## Feature 6: Analitik KPI & Pengaturan Tenant (Fase 4)
+```gherkin
+Feature: Dashboard Analitik KPI dan Pengaturan Toko
+  Sebagai pemilik laundry (Owner)
+  Saya ingin memantau KPI pilot 30 hari dan mengubah harga layanan toko
+  Agar performa bisnis terukur tanpa merusak nota transaksi lama
+
+  Scenario: Owner melihat KPI Pilot 30 Hari di /admin/analytics
+    Given owner sudah login dan membuka "/admin/analytics"
+    Then sistem menampilkan persentase "Tracking Engagement (Non-Bot)"
+    And sistem menampilkan porsi omzet layanan margin tinggi (Express, Cuci Sepatu, Setrika Saja)
+    And sistem menampilkan persentase "Repeat Order" pelanggan unik dalam 30 hari
+
+  Scenario: Owner mengubah harga layanan tanpa mengubah nota lama
+    Given terdapat nota lama "LL-8F4K2A" dengan snapshot harga "Rp10.000/kg"
+    When owner mengubah harga layanan "Express 6 Jam" menjadi "Rp12.000/kg" di "/admin/settings"
+    Then transaksi baru menggunakan harga "Rp12.000/kg"
+    And nota lama "LL-8F4K2A" tetap menampilkan harga "Rp10.000/kg"
+```
