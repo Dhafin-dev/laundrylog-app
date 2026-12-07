@@ -1,0 +1,95 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F1F2E"/>
+      <stop offset="58%" stop-color="#087572"/>
+      <stop offset="100%" stop-color="#0FB5AE"/>
+    </linearGradient>
+    <linearGradient id="cardGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="320" rx="24" fill="url(#bgGrad)"/>
+
+  <!-- Decorative Circles -->
+  <circle cx="1080" cy="40" r="140" fill="#FFFFFF" fill-opacity="0.07"/>
+  <circle cx="960" cy="290" r="95" fill="#FFC93C" fill-opacity="0.12"/>
+  <circle cx="120" cy="285" r="70" fill="#5FD9D0" fill-opacity="0.10"/>
+
+  <!-- Official LaundryLog LogoMark (Opsi B) -->
+  <g transform="translate(64, 72)">
+    <rect width="84" height="84" rx="21" fill="#FFFFFF"/>
+    <path d="M21 18H33V52H60V64H21V18Z" fill="#0F1F2E"/>
+    <rect x="44" y="18" width="16" height="16" rx="4" fill="#0FB5AE"/>
+    <rect x="49" y="39" width="11" height="11" rx="3" fill="#FFC93C"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="172" y="108" fill="#FFFFFF" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" letter-spacing="-0.5">
+    LaundryLog
+  </text>
+  <rect x="438" y="76" width="178" height="30" rx="15" fill="#FFC93C"/>
+  <text x="527" y="96" fill="#0F1F2E" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+    QR-FIRST LAUNDRY OS
+  </text>
+
+  <text x="172" y="148" fill="#C2F2EE" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="19" font-weight="500">
+    Kasir kilat, struk QR mandiri per layanan, dan tracking real-time tanpa login.
+  </text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(64, 198)">
+    <rect width="174" height="38" rx="19" fill="url(#cardGlow)" stroke="#5FD9D0" stroke-opacity="0.4"/>
+    <circle cx="22" cy="19" r="5" fill="#FFC93C"/>
+    <text x="36" y="24" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600">1 Layanan = 1 QR</text>
+
+    <g transform="translate(188, 0)">
+      <rect width="172" height="38" rx="19" fill="url(#cardGlow)" stroke="#5FD9D0" stroke-opacity="0.4"/>
+      <circle cx="22" cy="19" r="5" fill="#5FD9D0"/>
+      <text x="36" y="24" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600">1-Klik Selesai</text>
+    </g>
+
+    <g transform="translate(374, 0)">
+      <rect width="194" height="38" rx="19" fill="url(#cardGlow)" stroke="#5FD9D0" stroke-opacity="0.4"/>
+      <circle cx="22" cy="19" r="5" fill="#DCF5E5"/>
+      <text x="36" y="24" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600">Zero-Login Tracking</text>
+    </g>
+
+    <g transform="translate(582, 0)">
+      <rect width="176" height="38" rx="19" fill="url(#cardGlow)" stroke="#5FD9D0" stroke-opacity="0.4"/>
+      <circle cx="22" cy="19" r="5" fill="#FFC93C"/>
+      <text x="36" y="24" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600">Multi-Tenant SaaS</text>
+    </g>
+  </g>
+
+  <!-- Right Preview Card (QR Ticket) -->
+  <g transform="translate(900, 44)">
+    <rect width="236" height="232" rx="20" fill="#FFFFFF"/>
+    <text x="20" y="34" fill="#087572" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700">LAUNDRYLOG KAMPUS</text>
+    <text x="20" y="60" fill="#0F1F2E" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800">LL-8F4K2A</text>
+    <rect x="20" y="72" width="84" height="24" rx="12" fill="#E5EFFE"/>
+    <text x="62" y="88" fill="#1D4ED8" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle">● Diproses</text>
+    <rect x="112" y="72" width="104" height="24" rx="12" fill="#DCF5E5"/>
+    <text x="164" y="88" fill="#166534" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" text-anchor="middle">✓ QRIS Siap</text>
+
+    <!-- Stylized QR Graphic -->
+    <g transform="translate(20, 112)">
+      <rect width="92" height="92" rx="10" fill="#F4F7F9" stroke="#E3E9EE"/>
+      <rect x="12" y="12" width="22" height="22" rx="4" fill="#0F1F2E"/>
+      <rect x="58" y="12" width="22" height="22" rx="4" fill="#0F1F2E"/>
+      <rect x="12" y="58" width="22" height="22" rx="4" fill="#0F1F2E"/>
+      <rect x="42" y="42" width="14" height="14" rx="3" fill="#087572"/>
+      <rect x="62" y="62" width="16" height="16" rx="3" fill="#0FB5AE"/>
+      <rect x="42" y="14" width="10" height="10" rx="2" fill="#0F1F2E"/>
+      <rect x="14" y="42" width="12" height="10" rx="2" fill="#0F1F2E"/>
+    </g>
+
+    <text x="126" y="138" fill="#44586B" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600">Express 6 Jam</text>
+    <text x="126" y="156" fill="#5B6E80" font-family="Inter, system-ui, sans-serif" font-size="11">2.5 kg · Hari ini</text>
+    <text x="126" y="182" fill="#0F1F2E" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800">Rp25.000</text>
+    <text x="126" y="200" fill="#087572" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700">Scan → Lacak!</text>
+  </g>
+</svg>
