@@ -50,3 +50,7 @@ prisma/*.db-journal
 .claude/
 .cursor/
 .devin/
+
+# internal subdirectory blueprint docs (keep root README.md)
+prisma/README.md
+src/**/README.md
