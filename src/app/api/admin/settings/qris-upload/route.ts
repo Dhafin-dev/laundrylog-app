@@ -21,13 +21,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "File gambar tidak ditemukan." }, { status: 400 });
     }
 
+    const allowed = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+    const mime = (file.type || "").toLowerCase();
+    if (!allowed.has(mime)) {
+      return NextResponse.json(
+        { error: "Hanya file foto (JPG, JPEG, PNG, atau WEBP) yang diperbolehkan." },
+        { status: 400 }
+      );
+    }
+
     if (file.size > 2 * 1024 * 1024) {
       return NextResponse.json({ error: "Ukuran file maksimal 2MB." }, { status: 400 });
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    const mime = file.type || "image/png";
 
     let finalUrl = `data:${mime};base64,${buffer.toString("base64")}`;
 

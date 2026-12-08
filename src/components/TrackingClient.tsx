@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Copy, Check, QrCode, ArrowLeft } from "lucide-react";
 import { HourglassIcon, RackIcon } from "./Icons";
-import { QrCodeCanvas } from "./QrCodeCanvas";
 import { CompleteOrderModal } from "./CompleteOrderModal";
 import { formatEta, formatRupiah } from "@/lib/format";
 import {
@@ -267,13 +266,17 @@ export function TrackingClient({ initialOrder, staffSession }: TrackingClientPro
               <img
                 src={order.tenant.qrisImageUrl}
                 alt={`QRIS ${order.tenant.name}`}
-                className="h-[200px] w-[200px] rounded-xl border border-[#0F1F2E] bg-white object-contain p-2"
+                className="h-[220px] w-[220px] rounded-xl border border-[#0F1F2E] bg-white object-contain p-2"
               />
             ) : (
-              <QrCodeCanvas
-                value={`QRIS|${order.tenant.name}|${order.tenant.qrisNmid || "ID102003948"}|${order.invoice.invoiceCode}|${order.invoice.grandTotal}`}
-                size={168}
-              />
+              <div className="flex h-[180px] w-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-[#8091A3] bg-[#F4F7F9] p-4 text-center">
+                <p className="text-xs font-semibold text-[#2B3F52]">
+                  Gambar QRIS statis belum diunggah oleh toko.
+                </p>
+                <p className="mt-1 text-[11px] text-[#5B6E80]">
+                  Silakan konfirmasi pembayaran langsung melalui WhatsApp Admin di bawah.
+                </p>
+              </div>
             )}
 
             <p className="text-[11px] text-[#5B6E80]">

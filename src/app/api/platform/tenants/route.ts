@@ -43,6 +43,8 @@ export async function GET() {
   });
 }
 
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session || session.role !== "superadmin") {
@@ -50,15 +52,80 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
-    const name = String(body.name || "").trim();
-    const rawSlug = String(body.slug || "").trim().toLowerCase();
+    const contentType = req.headers.get("content-type") || "";
+    let name = "";
+    let rawSlug = "";
+    let whatsappNumber = "";
+    let address = "";
+    let ownerName = "";
+    let ownerEmail = "";
+    let ownerPassword = "";
+    let qrisImageUrl: string | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const fd = await req.formData();
+      name = String(fd.get("name") || "").trim();
+      rawSlug = String(fd.get("slug") || "").trim().toLowerCase();
+      whatsappNumber = normalizePhone(String(fd.get("whatsappNumber") || "6281200000000"));
+      address = String(fd.get("address") || "Surabaya").trim();
+      ownerName = String(fd.get("ownerName") || `Owner ${name}`).trim();
+      ownerEmail = String(fd.get("ownerEmail") || "").trim().toLowerCase();
+      ownerPassword = String(fd.get("ownerPassword") || "Owner123!");
+
+      const file = fd.get("qrisFile");
+      if (file && file instanceof File && file.size > 0) {
+        const mime = file.type.toLowerCase();
+        if (!ALLOWED_IMAGE_TYPES.has(mime)) {
+          return NextResponse.json(
+            { error: "File QRIS harus berupa foto (JPG, JPEG, PNG, atau WEBP)." },
+            { status: 400 }
+          );
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          return NextResponse.json(
+            { error: "Ukuran foto QRIS maksimal 2MB." },
+            { status: 400 }
+          );
+        }
+        const bytes = await file.arrayBuffer();
+        const buffer = Buffer.from(bytes);
+        qrisImageUrl = `data:${mime};base64,${buffer.toString("base64")}`;
+
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        if (supabaseUrl && serviceKey) {
+          const ext = mime.split("/")[1] || "png";
+          const filePath = `tenant-${Date.now()}.${ext}`;
+          const uploadRes = await fetch(
+            `${supabaseUrl}/storage/v1/object/qris-images/${filePath}`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${serviceKey}`,
+                "Content-Type": mime,
+                "x-upsert": "true",
+              },
+              body: buffer,
+            }
+          );
+          if (uploadRes.ok) {
+            qrisImageUrl = `${supabaseUrl}/storage/v1/object/public/qris-images/${filePath}`;
+          }
+        }
+      }
+    } else {
+      const body = await req.json();
+      name = String(body.name || "").trim();
+      rawSlug = String(body.slug || "").trim().toLowerCase();
+      whatsappNumber = normalizePhone(String(body.whatsappNumber || "6281200000000"));
+      address = String(body.address || "Surabaya").trim();
+      ownerName = String(body.ownerName || `Owner ${name}`).trim();
+      ownerEmail = String(body.ownerEmail || "").trim().toLowerCase();
+      ownerPassword = String(body.ownerPassword || "Owner123!");
+      qrisImageUrl = body.qrisImageUrl ? String(body.qrisImageUrl).trim() : null;
+    }
+
     const slug = rawSlug.replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
-    const whatsappNumber = normalizePhone(String(body.whatsappNumber || "6281200000000"));
-    const address = String(body.address || "Surabaya").trim();
-    const ownerName = String(body.ownerName || `Owner ${name}`).trim();
-    const ownerEmail = String(body.ownerEmail || "").trim().toLowerCase();
-    const ownerPassword = String(body.ownerPassword || "Owner123!");
 
     if (!name || !slug || !ownerEmail) {
       return NextResponse.json(
@@ -85,6 +152,7 @@ export async function POST(req: Request) {
         slug,
         whatsappNumber,
         address,
+        qrisImageUrl,
         isActive: true,
         users: {
           create: {

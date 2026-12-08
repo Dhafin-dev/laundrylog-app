@@ -287,7 +287,7 @@ export function SettingsClient({
                   <span>{uploadingQris ? "Mengunggah..." : "Unggah Gambar QRIS"}</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     onChange={handleUploadQris}
                     className="hidden"
                   />

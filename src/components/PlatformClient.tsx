@@ -35,11 +35,39 @@ export function PlatformClient({ initialTenants }: PlatformClientProps) {
   const [ownerName, setOwnerName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
   const [ownerPassword, setOwnerPassword] = useState("Owner123!");
+  const [qrisFile, setQrisFile] = useState<File | null>(null);
+  const [qrisPreview, setQrisPreview] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
 
   const showToast = (type: "success" | "error", text: string) => {
     setToast({ type, text });
     setTimeout(() => setToast(null), 3500);
+  };
+
+  const handleQrisFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setQrisFile(null);
+      setQrisPreview("");
+      return;
+    }
+    const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type.toLowerCase())) {
+      showToast("error", "Hanya file foto (JPG, JPEG, PNG, WEBP) yang diperbolehkan.");
+      e.target.value = "";
+      setQrisFile(null);
+      setQrisPreview("");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showToast("error", "Ukuran foto QRIS maksimal 2MB.");
+      e.target.value = "";
+      setQrisFile(null);
+      setQrisPreview("");
+      return;
+    }
+    setQrisFile(file);
+    setQrisPreview(URL.createObjectURL(file));
   };
 
   const activeCount = tenants.filter((t) => t.isActive).length;
@@ -54,20 +82,25 @@ export function PlatformClient({ initialTenants }: PlatformClientProps) {
 
   const handleCreateTenant = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!qrisFile) {
+      showToast("error", "Foto QRIS wajib diunggah.");
+      return;
+    }
     setSubmitting(true);
     try {
+      const fd = new FormData();
+      fd.append("name", name);
+      fd.append("slug", slug);
+      fd.append("whatsappNumber", whatsappNumber);
+      fd.append("address", address);
+      fd.append("ownerName", ownerName);
+      fd.append("ownerEmail", ownerEmail);
+      fd.append("ownerPassword", ownerPassword);
+      fd.append("qrisFile", qrisFile);
+
       const res = await fetch("/api/platform/tenants", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          slug,
-          whatsappNumber,
-          address,
-          ownerName,
-          ownerEmail,
-          ownerPassword,
-        }),
+        body: fd,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -90,6 +123,8 @@ export function PlatformClient({ initialTenants }: PlatformClientProps) {
       setSlug("");
       setOwnerName("");
       setOwnerEmail("");
+      setQrisFile(null);
+      setQrisPreview("");
       showToast("success", `Mitra "${created.name}" berhasil ditambahkan.`);
     } finally {
       setSubmitting(false);
@@ -359,6 +394,30 @@ export function PlatformClient({ initialTenants }: PlatformClientProps) {
                     className="h-10 w-full rounded-xl border border-[#8091A3] px-3 text-sm"
                   />
                 </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#2B3F52]">
+                  Upload QRIS (Foto JPG / PNG / WEBP)
+                </label>
+                <input
+                  type="file"
+                  required
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                  onChange={handleQrisFileChange}
+                  className="block w-full rounded-xl border border-[#8091A3] bg-white px-3 py-2 text-xs text-[#0F1F2E] file:mr-3 file:rounded-lg file:border-0 file:bg-[#E6FAF8] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#065F5C]"
+                />
+                {qrisPreview && (
+                  <div className="mt-2 flex items-center gap-3 rounded-xl bg-[#F4F7F9] p-2">
+                    <img
+                      src={qrisPreview}
+                      alt="Preview QRIS"
+                      className="h-14 w-14 rounded-lg border border-[#E3E9EE] bg-white object-contain"
+                    />
+                    <span className="text-[11px] font-medium text-[#44586B]">
+                      {qrisFile?.name}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex gap-2 pt-2">
                 <button
