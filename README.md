@@ -105,8 +105,6 @@ Buka `http://localhost:3000` di browser Anda.
 | **Pemilik Toko (`owner`)** | `owner@laundrylog.id` | `Owner123!` |
 | **Staf Kasir (`staff`)** | `staf@laundrylog.id` | `Staff123!` |
 
-> **Catatan:** Segera ganti password default di atas sebelum menggunakan aplikasi untuk operasional toko nyata.
-
 ---
 
 <div align="center">
